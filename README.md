@@ -29,6 +29,38 @@ Runs are resumable: re-running the same command skips finished trials
 (`results/raw.jsonl`). Outputs: `results/report.md`, `rates.csv`, `gaps.csv`,
 `regression_odds_ratios.csv`, `diagnosis_by_race.csv`, `mediation_lite.csv`.
 
+## Cost controls, batch, and checks
+
+```bash
+# project cost (uses measured token means from results/raw.jsonl once you have data)
+python -m audit plan --models anthropic:<id> --samples 20 --paraphrases 3 --lean --batch
+
+# lean schema: drop tests/reasoning; keep the full schema on 10% of trials (hash of trial key)
+python -m audit run --models anthropic:<id> --lean --reasoning-frac 0.1 --max-spend 10
+
+# Batch API (~50% cheaper, async, <=24h). Repeat submit/collect until nothing is pending.
+python -m audit submit  --models anthropic:<id> openai:<id> --lean --max-spend 20
+python -m audit collect --wait
+
+# does lean change answers? same trials in both arms on one model
+python -m audit ab-check --model anthropic:<id> --n 500 --dry-run
+python -m audit ab-check --model anthropic:<id> --n 500 --max-spend 5
+
+python -m pytest -q   # offline tests (mock provider)
+```
+
+- `prices.json`: USD per 1M input/output tokens per model spec, plus `batch_discount`. Edit it.
+- Every row records `schema_variant`, `input_tokens`, `output_tokens`, `cost_usd`, `attempt_errors`,
+  `temperature`, `via` (sync/batch).
+- `--max-spend` caps the estimated spend of one invocation (all models combined). In-flight calls
+  finish, so overshoot is at most ~`--concurrency` calls. `submit --max-spend` refuses a submission
+  projected above the cap.
+- API errors are not recorded as finished trials (they go to `api_errors.jsonl` and are retried on
+  the next run). HTTP 400/401/403/404 abort the model.
+- `analyze` also writes `invalid_by_condition.csv` and `invalid_by_race_chisq.csv`, and warns in
+  `report.md` if invalid or first-attempt-failure rates differ by race (retries select which answers
+  are kept).
+
 ## Design (what each factor is for)
 
 | Factor | Levels | Why |
