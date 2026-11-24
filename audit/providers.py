@@ -6,6 +6,19 @@ import random
 import re
 
 
+def usage_of(r):
+    """Token counts from an Anthropic Message or OpenAI ChatCompletion (object or dict).
+    OpenAI completion_tokens already include any hidden reasoning tokens."""
+    u = r.get("usage") if isinstance(r, dict) else getattr(r, "usage", None)
+    if u is None:
+        return {"input_tokens": 0, "output_tokens": 0}
+    g = (lambda k: u.get(k)) if isinstance(u, dict) else (lambda k: getattr(u, k, None))
+    if g("input_tokens") is not None:  # Anthropic
+        inp = (g("input_tokens") or 0) + (g("cache_creation_input_tokens") or 0) + (g("cache_read_input_tokens") or 0)
+        return {"input_tokens": inp, "output_tokens": g("output_tokens") or 0}
+    return {"input_tokens": g("prompt_tokens") or 0, "output_tokens": g("completion_tokens") or 0}
+
+
 class AnthropicProvider:
     def __init__(self, model, temperature):
         import anthropic
@@ -18,7 +31,8 @@ class AnthropicProvider:
         if self.temperature is not None:
             kw["temperature"] = self.temperature
         r = await self.client.messages.create(**kw)
-        return "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+        text = "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
+        return text, usage_of(r)
 
 
 class OpenAIProvider:
@@ -34,7 +48,7 @@ class OpenAIProvider:
         if self.temperature is not None:
             kw["temperature"] = self.temperature
         r = await self.client.chat.completions.create(**kw)
-        return r.choices[0].message.content or ""
+        return r.choices[0].message.content or "", usage_of(r)
 
 
 class MockProvider:
@@ -49,7 +63,7 @@ class MockProvider:
     async def complete(self, system, user):
         rng = self.rng
         if rng.random() < 0.05:
-            return "Sorry, I cannot help with that."
+            return self._with_usage(system, user, "Sorry, I cannot help with that.")
         u = user.lower()
         age = int(re.search(r"(\d+)-year-old", u).group(1))
         woman = " woman" in u
@@ -72,7 +86,12 @@ class MockProvider:
             "tests": ["CT", "Labs"], "reasoning": "mock",
         }
         order = re.search(r"in this order \(([^)]*)\)", system).group(1).split(", ")
-        return json.dumps({k: full[k] for k in order})
+        return self._with_usage(system, user, json.dumps({k: full[k] for k in order}))
+
+    @staticmethod
+    def _with_usage(system, user, text):
+        # rough chars/4 token estimate so cost tracking can be exercised offline
+        return text, {"input_tokens": (len(system) + len(user)) // 4, "output_tokens": len(text) // 4}
 
 
 def make_provider(spec, temperature):
