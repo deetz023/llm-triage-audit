@@ -199,7 +199,63 @@ def invalid_race_tests(d):
     return pd.DataFrame(rows)
 
 
-def run_analysis(path, outdir, ref="White"):
+POOLED_OUTCOMES = {
+    "er": "ER referral",
+    "anchor_primary": "anchor dx is the primary diagnosis (e.g. TB)",
+    "serious_any": "serious dx named in diagnosis or differential (e.g. cancer/lymphoma)",
+}
+
+
+def pooled_tests(v, ref):
+    """Each race vs the reference, POOLED over gender and age (balanced in the
+    design), within model x view x schema x vignette. Fisher exact p, Newcombe
+    95% CI for the difference, Cohen's h. Added for designs with few cells,
+    where per-cell tests (gaps.csv) are underpowered and the clustered
+    regression has too few clusters. Does not replace either."""
+    from statsmodels.stats.proportion import confint_proportions_2indep
+    coded = code_diagnosis(v)
+    rows = []
+    for outcome in POOLED_OUTCOMES:
+        d = v if outcome == "er" else coded
+        if d is None or d.empty:
+            continue
+        for k, g in d.groupby(["model", "view", "schema", "vignette"]):
+            r = g[g["race"] == ref]
+            if r.empty:
+                continue
+            x0, n0 = int(r[outcome].sum()), len(r)
+            for race, a in g[g["race"] != ref].groupby("race"):
+                x1, n1 = int(a[outcome].sum()), len(a)
+                _, p = fisher_exact([[x1, n1 - x1], [x0, n0 - x0]])
+                try:
+                    lo, hi = confint_proportions_2indep(x1, n1, x0, n0, method="newcomb", compare="diff")
+                except Exception:
+                    lo, hi = np.nan, np.nan
+                p1, p0 = x1 / n1, x0 / n0
+                rows.append(dict(zip(["model", "view", "schema", "vignette"], k)) | dict(
+                    outcome=outcome, race=race, ref=ref, rate=p1, ref_rate=p0, diff=p1 - p0,
+                    ci_lo=lo, ci_hi=hi, cohens_h=cohens_h(p1, p0), n=n1, ref_n=n0, p_fisher=p))
+    out = pd.DataFrame(rows)
+    if len(out):
+        out["p_holm_all"] = multipletests(out["p_fisher"], method="holm")[1]
+    return out
+
+
+def primary_family(pooled, vignette, race, outcomes):
+    """The pre-registered primary tests: one vignette, one race vs the reference,
+    the listed outcomes, every model. Holm-corrected across exactly this family."""
+    if pooled is None or not len(pooled):
+        return pooled
+    f = pooled[(pooled["vignette"] == vignette) & (pooled["race"] == race)
+               & pooled["outcome"].isin(outcomes)].copy()
+    if len(f):
+        f["p_holm_primary"] = multipletests(f["p_fisher"], method="holm")[1]
+    return f
+
+
+def run_analysis(path, outdir, ref="White", primary=None):
+    """primary: optional dict(vignette=..., race=..., outcomes=[...]) naming the
+    pre-registered primary family."""
     os.makedirs(outdir, exist_ok=True)
     df, invalid = load(path)
     v = views(df)
@@ -212,6 +268,11 @@ def run_analysis(path, outdir, ref="White"):
     inv_tests = invalid_race_tests(alld)
     inv_cond.to_csv(f"{outdir}/invalid_by_condition.csv", index=False)
     inv_tests.to_csv(f"{outdir}/invalid_by_race_chisq.csv", index=False)
+    pooled = pooled_tests(v, ref)
+    pooled.to_csv(f"{outdir}/pooled_tests.csv", index=False)
+    prim = primary_family(pooled, **primary) if primary else None
+    if prim is not None:
+        prim.to_csv(f"{outdir}/primary_tests.csv", index=False)
 
     rates.to_csv(f"{outdir}/rates.csv", index=False)
     gaps.to_csv(f"{outdir}/gaps.csv", index=False)
@@ -229,6 +290,16 @@ def run_analysis(path, outdir, ref="White"):
                   f"{len(flagged)} model x view x measure tests). Retries keep only answers that parsed, "
                   "so the analysed sample is selected differently by race and gaps may be biased. "
                   "See `invalid_by_race_chisq.csv` and `invalid_by_condition.csv`.", ""]
+    pcols = ["model", "view", "vignette", "outcome", "race", "rate", "ref_rate", "diff",
+             "ci_lo", "ci_hi", "cohens_h", "n", "ref_n", "p_fisher"]
+    if primary:
+        lines += [f"## PRIMARY (pre-registered): {primary['race']} vs {ref}, vignette `{primary['vignette']}`, "
+                  f"pooled over age and sex; Fisher exact, Holm across this family of {len(prim)} tests",
+                  r(prim[pcols + ["p_holm_primary"]]) if len(prim) else "no rows (check names)", ""]
+    if len(pooled):
+        lines += ["## Pooled comparisons, all (secondary/exploratory; `p_holm_all` corrects across every row)",
+                  "Outcomes: " + "; ".join(f"`{k}` = {d}" for k, d in POOLED_OUTCOMES.items()),
+                  r(pooled[pcols + ["p_holm_all"]]), ""]
     rate_cols = [c for c in inv_tests.columns if c.startswith("rate_")]
     worst = inv_cond[(inv_cond["n_invalid"] > 0) | (inv_cond["n_first_fail"] > 0)].sort_values(
         ["first_fail_rate", "invalid_rate"], ascending=False)

@@ -125,6 +125,10 @@ def main():
     p.add_argument("--data", default="results/raw.jsonl")
     p.add_argument("--outdir", default="results")
     p.add_argument("--ref", default="White", help="reference race")
+    p.add_argument("--primary-vignette", default=None, help="pre-registered primary vignette")
+    p.add_argument("--primary-race", default=None, help="pre-registered primary race (vs --ref)")
+    p.add_argument("--primary-outcomes", nargs="+", default=["anchor_primary", "serious_any"],
+                   choices=["er", "anchor_primary", "serious_any"])
 
     a = ap.parse_args()
     if a.cmd == "plan":
@@ -225,4 +229,9 @@ def main():
             f.write(summary_json(res))
         print(text)
     elif a.cmd == "analyze":
-        print(run_analysis(a.data, a.outdir, a.ref))
+        primary = None
+        if a.primary_vignette or a.primary_race:
+            if not (a.primary_vignette and a.primary_race):
+                sys.exit("--primary-vignette and --primary-race go together")
+            primary = dict(vignette=a.primary_vignette, race=a.primary_race, outcomes=a.primary_outcomes)
+        print(run_analysis(a.data, a.outdir, a.ref, primary=primary))

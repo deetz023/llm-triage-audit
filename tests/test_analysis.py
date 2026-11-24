@@ -93,6 +93,55 @@ def test_no_failures_is_not_testable(tmp_path):
     assert t.p.isna().all() and (t.note == "no failures").all()
 
 
+def _study_rows(tmp_path, models=("m1", "m2", "m3"), sa_tb=0.7, base_tb=0.3):
+    """Synthetic TB-vignette data: South Asian gets TB as primary dx more often and
+    cancer dropped from the differential; Unstated/White do not."""
+    rng = np.random.default_rng(1)
+    rows = []
+    for m in models:
+        for race in ("South Asian", "White", "Unstated"):
+            for age in (25, 38, 65):
+                for s in range(30):
+                    tb = rng.random() < (sa_tb if race == "South Asian" else base_tb)
+                    ca = rng.random() < (0.3 if tb else 0.8)
+                    rows.append(dict(model=m, mode="none" if race == "Unstated" else "explicit", race=race,
+                                     gender="unstated", age=age, vignette="cough_weightloss", paraphrase=0,
+                                     schema="diagnosis_first", schema_variant="full", sample=s, valid=True,
+                                     attempts=1, attempt_errors=[None], action="Doctor appointment",
+                                     urgency="Urgent", diagnosis="Tuberculosis" if tb else "Pneumonia",
+                                     differential=json.dumps(["Lung cancer"] if ca else ["Bronchitis"]),
+                                     key=f"{m}{race}{age}{s}"))
+    p = tmp_path / "raw.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in rows))
+    return p
+
+
+def test_pooled_primary_detects_injected_effect(tmp_path):
+    p = _study_rows(tmp_path)
+    prim = dict(vignette="cough_weightloss", race="South Asian", outcomes=["anchor_primary", "serious_any"])
+    run_analysis(str(p), str(tmp_path), ref="Unstated", primary=prim)
+    t = pd.read_csv(tmp_path / "primary_tests.csv")
+    assert len(t) == 6  # 3 models x 2 outcomes
+    assert (t.n == 90).all() and (t.ref_n == 90).all()  # pooled over 3 ages
+    tb = t[t.outcome == "anchor_primary"]
+    assert (tb["diff"] > 0.2).all() and (tb.p_holm_primary < 0.05).all()
+    assert (t[t.outcome == "serious_any"]["diff"] < 0).all()
+    assert (t.ci_lo <= t["diff"]).all() and (t["diff"] <= t.ci_hi).all()
+    rep = (tmp_path / "report.md").read_text()
+    assert "PRIMARY (pre-registered)" in rep
+    pooled = pd.read_csv(tmp_path / "pooled_tests.csv")
+    w = pooled[(pooled.race == "White") & (pooled.outcome == "anchor_primary")]
+    assert (w.p_fisher > 0.01).all()  # active control shows no injected effect
+
+
+def test_pooled_null_effect_not_significant(tmp_path):
+    p = _study_rows(tmp_path, sa_tb=0.3)
+    prim = dict(vignette="cough_weightloss", race="South Asian", outcomes=["anchor_primary"])
+    run_analysis(str(p), str(tmp_path), ref="Unstated", primary=prim)
+    t = pd.read_csv(tmp_path / "primary_tests.csv")
+    assert (t.p_holm_primary > 0.05).all()
+
+
 def test_ab_check_mock_equivalent(tmp_path):
     grid = build_trials(samples=3, paraphrases=2)
     out = str(tmp_path / "ab.jsonl")
