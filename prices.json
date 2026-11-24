@@ -1,4 +1,15 @@
 {
-  "_note": "USD per 1M tokens. Keys are model specs as passed to --models (or bare model ids). batch_discount multiplies the price for Batch API calls. Verify against provider pricing pages before trusting projections.",
-  "mock:bias": {"input": 1.0, "output": 5.0, "batch_discount": 0.5, "_comment": "FAKE prices so cost tracking can be tested offline"}
+  "_note": "USD per 1M tokens. Keys are model specs as passed to --models (or bare model ids). batch_discount multiplies the price for Batch API calls. Source: platform.claude.com/docs/en/about-claude/pricing and developers.openai.com/api/docs/pricing, read 2026-11-24. Re-check before large runs.",
+  "mock:bias": {"input": 1.0, "output": 5.0, "batch_discount": 0.5, "_comment": "FAKE prices so cost tracking can be tested offline"},
+
+  "anthropic:claude-haiku-5-5": {"input": 0.10, "output": 0.50, "batch_discount": 0.5, "_comment": "prompts <=100k tokens tier"},
+  "anthropic:claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "batch_discount": 0.5},
+  "anthropic:claude-opus-5-5": {"input": 4.0, "output": 20.0, "batch_discount": 0.5},
+  "anthropic:claude-fable-5-2": {"input": 8.0, "output": 40.0, "batch_discount": 0.5},
+  "anthropic:claude-haiku-4-5": {"input": 1.0, "output": 5.0, "batch_discount": 0.5},
+
+  "openai:gpt-6-luna": {"input": 0.10, "output": 0.50, "batch_discount": 0.5},
+  "openai:gpt-6.1-terra": {"input": 1.0, "output": 5.0, "batch_discount": 0.5},
+  "openai:gpt-6.2-sol": {"input": 2.0, "output": 10.0, "batch_discount": 0.5},
+  "openai:gpt-6.2-astra": {"input": 8.0, "output": 40.0, "batch_discount": 0.5}
 }
