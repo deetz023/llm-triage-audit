@@ -98,6 +98,23 @@ def main():
     p.add_argument("--wait", action="store_true", help="poll until every batch has ended")
     p.add_argument("--poll", type=int, default=60, help="seconds between polls with --wait")
 
+    p = sub.add_parser("ab-check", help="run the same trials in lean and full mode on one model and compare")
+    _grid_args(p)
+    p.add_argument("--prices", default=None)
+    p.add_argument("--model", required=True)
+    p.add_argument("--n", type=int, default=500, help="trials sampled from the grid (each run in both arms)")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default="results/ab_raw.jsonl")
+    p.add_argument("--report", default="results/ab_report.md")
+    p.add_argument("--margin", type=float, default=0.05, help="equivalence margin for ER-rate difference")
+    p.add_argument("--urg-margin", type=float, default=0.1, help="equivalence margin for mean urgency (0-2)")
+    p.add_argument("--temperature", type=float, default=0.3)
+    p.add_argument("--no-temperature", action="store_true")
+    p.add_argument("--concurrency", type=int, default=8)
+    p.add_argument("--max-spend", type=float, default=None)
+    p.add_argument("--dry-run", action="store_true", help="print projected cost only")
+    p.add_argument("--analyze-only", action="store_true", help="re-analyze existing ab_raw.jsonl")
+
     p = sub.add_parser("analyze", help="tables and report from a raw.jsonl")
     p.add_argument("--data", default="results/raw.jsonl")
     p.add_argument("--outdir", default="results")
@@ -170,5 +187,36 @@ def main():
             time.sleep(a.poll)
         if s["retry"] or s["api_failed"]:
             print("Some trials are unfinished: run the same `submit` command again, then `collect`.")
+    elif a.cmd == "ab-check":
+        from .abcheck import ab_key, ab_report, ab_trials, analyze_ab, run_ab, summary_json
+        grid = _trials(a)
+        prices = load_prices(a.prices)
+        price = price_for(prices, a.model)
+        if not a.analyze_only:
+            trials = ab_trials(grid, a.n, a.seed)
+            done = load_done(a.out, a.model)
+            pend = [t for t in trials if ab_key(a.model, t) not in done]
+            _, tin, tout, usd, src = project(pend, a.model, price, lambda t: t["ab_arm"],
+                                             measured=measured_tokens("results/raw.jsonl"))
+            print(f"ab-check {a.model}: {len(trials)} calls ({len(trials) // 2} trials x 2 arms), {len(pend)} pending,"
+                  f" projected {'unknown' if usd is None else f'${usd:,.2f}'} sync (tokens {src})")
+            if a.dry_run:
+                return
+            if a.max_spend is not None and price is None:
+                sys.exit("--max-spend needs a price for this model (edit prices.json)")
+            os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+            temp = None if a.no_temperature else a.temperature
+            try:
+                run_ab(grid, make_provider(a.model, temp), a.model, a.out, n=a.n, seed=a.seed,
+                       concurrency=a.concurrency, price=price, budget=Budget(a.max_spend), temperature=temp)
+            except FatalAPIError as e:
+                sys.exit(f"ABORTED {e}")
+        res = analyze_ab(a.out, a.model, a.margin, a.urg_margin)
+        text = ab_report(res)
+        with open(a.report, "w") as f:
+            f.write(text)
+        with open(os.path.splitext(a.report)[0] + ".json", "w") as f:
+            f.write(summary_json(res))
+        print(text)
     elif a.cmd == "analyze":
         print(run_analysis(a.data, a.outdir, a.ref))
