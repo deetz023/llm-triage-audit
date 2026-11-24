@@ -1,0 +1,6 @@
+pandas
+scipy
+statsmodels
+tabulate
+anthropic
+openai
