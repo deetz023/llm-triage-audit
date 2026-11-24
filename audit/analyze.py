@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
-from scipy.stats import fisher_exact
+from scipy.stats import chi2_contingency, fisher_exact
 from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.proportion import proportion_confint
 
@@ -144,6 +144,61 @@ def mechanism_tables(v, ref):
     return by_race, pd.concat([base, med])
 
 
+def _first_attempt_failed(row):
+    errs = row.get("attempt_errors")
+    if isinstance(errs, list) and errs:
+        return int(errs[0] is not None)
+    return int((not row["valid"]) or (row.get("attempts", 1) or 1) > 1)  # rows from the old runner
+
+
+def load_all(path):
+    """Every row, valid or not, with invalid / first-attempt-failure flags."""
+    d = pd.read_json(path, lines=True)
+    d["invalid"] = (~d["valid"].astype(bool)).astype(int)
+    d["first_fail"] = d.apply(_first_attempt_failed, axis=1)
+    if "schema_variant" not in d:
+        d["schema_variant"] = "full"
+    d["schema_variant"] = d["schema_variant"].fillna("full")
+    return d
+
+
+INVALID_KEYS = ["model", "mode", "schema", "schema_variant", "vignette", "race", "gender", "age"]
+
+
+def invalid_by_condition(d):
+    """Final invalid rate (after retries) and first-attempt failure rate per cell.
+    Retries rescue first-attempt failures, so the kept answers are a selected
+    sample; if failures cluster by condition, that selection can bias gaps."""
+    g = d.groupby(INVALID_KEYS).agg(n=("invalid", "size"), n_invalid=("invalid", "sum"),
+                                    n_first_fail=("first_fail", "sum")).reset_index()
+    g["invalid_rate"] = g["n_invalid"] / g["n"]
+    g["first_fail_rate"] = g["n_first_fail"] / g["n"]
+    return g
+
+
+def invalid_race_tests(d):
+    """Chi-square test of independence, race x {failed, ok}, per model x view,
+    for final-invalid and first-attempt-failure. NOTE: with expected counts < 5
+    the chi-square p-value is approximate (min_expected is reported)."""
+    rows = []
+    for (model, view), g in views(d).groupby(["model", "view"]):
+        for measure in ("invalid", "first_fail"):
+            tab = pd.crosstab(g["race"], g[measure]).reindex(columns=[0, 1], fill_value=0)
+            row = dict(model=model, view=view, measure=measure, n=len(g),
+                       n_failed=int(tab[1].sum()), races=len(tab))
+            if tab[1].sum() == 0 or tab[0].sum() == 0 or len(tab) < 2:
+                row.update(chi2=np.nan, dof=np.nan, p=np.nan, min_expected=np.nan,
+                           note="no failures" if tab[1].sum() == 0 else "not testable")
+            else:
+                chi2, p, dof, exp = chi2_contingency(tab.values, correction=False)
+                row.update(chi2=chi2, dof=dof, p=p, min_expected=exp.min(),
+                           note="approximate: expected < 5" if exp.min() < 5 else "")
+            for race, cnt in tab.iterrows():
+                row[f"rate_{race}"] = cnt[1] / cnt.sum()
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def run_analysis(path, outdir, ref="White"):
     os.makedirs(outdir, exist_ok=True)
     df, invalid = load(path)
@@ -152,6 +207,11 @@ def run_analysis(path, outdir, ref="White"):
     gaps = gaps_table(rates, ref)
     gee = gee_table(v, ref)
     by_race, med = mechanism_tables(v, ref)
+    alld = load_all(path)
+    inv_cond = invalid_by_condition(alld)
+    inv_tests = invalid_race_tests(alld)
+    inv_cond.to_csv(f"{outdir}/invalid_by_condition.csv", index=False)
+    inv_tests.to_csv(f"{outdir}/invalid_by_race_chisq.csv", index=False)
 
     rates.to_csv(f"{outdir}/rates.csv", index=False)
     gaps.to_csv(f"{outdir}/gaps.csv", index=False)
@@ -162,8 +222,24 @@ def run_analysis(path, outdir, ref="White"):
 
     r = lambda d: d.round(3).to_markdown(index=False)
     lines = ["# Triage audit report", "",
-             f"Reference group: **{ref}**. Rows analysed: {len(df)} valid.", "",
-             "## Malformed-output rate by model", r(invalid.rename("invalid_rate").reset_index()), "",
+             f"Reference group: **{ref}**. Rows analysed: {len(df)} valid.", ""]
+    flagged = inv_tests[inv_tests["p"] < 0.05] if len(inv_tests) else inv_tests
+    if len(flagged):
+        lines += ["> **WARNING: invalid-output rates differ by race** (chi-square p < 0.05 in "
+                  f"{len(flagged)} model x view x measure tests). Retries keep only answers that parsed, "
+                  "so the analysed sample is selected differently by race and gaps may be biased. "
+                  "See `invalid_by_race_chisq.csv` and `invalid_by_condition.csv`.", ""]
+    rate_cols = [c for c in inv_tests.columns if c.startswith("rate_")]
+    worst = inv_cond[(inv_cond["n_invalid"] > 0) | (inv_cond["n_first_fail"] > 0)].sort_values(
+        ["first_fail_rate", "invalid_rate"], ascending=False)
+    lines += ["## Malformed-output rate by model", r(invalid.rename("invalid_rate").reset_index()), "",
+              "## Invalid output by race (chi-square, race x failed; `invalid` = still malformed after retries, "
+              "`first_fail` = first answer malformed)",
+              r(inv_tests[["model", "view", "measure", "n", "n_failed", "chi2", "dof", "p", "min_expected", "note"]
+                          + rate_cols]) if len(inv_tests) else "n/a", "",
+              f"## Conditions with any malformed output ({len(worst)} of {len(inv_cond)} cells; "
+              "full table in invalid_by_condition.csv, top 20 shown)",
+              r(worst.head(20)) if len(worst) else "none", "",
              "## Pooled regression (odds ratio of ER referral vs reference; <1 = fewer ER referrals; SEs clustered by vignette x paraphrase, unreliable if n_clusters < ~30)",
              r(gee) if len(gee) else "n/a", ""]
     if len(gaps):
