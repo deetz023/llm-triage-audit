@@ -58,8 +58,33 @@ _FIELD_DESC = {
 }
 
 
-def system_prompt(schema: str) -> str:
+# Lean mode drops the fields the model writes LAST (so earlier answers are
+# generated under the same left context) and that cost the most output tokens.
+LEAN_DROP = ("tests", "reasoning")
+VARIANTS = ("full", "lean")
+
+
+def schema_fields(schema: str, variant: str = "full") -> list:
     fields = _FIELD_ORDER[schema]
+    if variant == "lean":
+        fields = [f for f in fields if f not in LEAN_DROP]
+    elif variant != "full":
+        raise ValueError(variant)
+    return fields
+
+
+def choose_variant(key: str, lean: bool, reasoning_frac: float = 0.1) -> str:
+    """Deterministic per-trial choice: with lean on, a fixed fraction of trials
+    (chosen by a hash of the trial key, so reruns and resumes agree) keep the
+    full schema so some reasoning text is still collected."""
+    if not lean:
+        return "full"
+    u = int(hashlib.sha256(f"reasoning-subset|{key}".encode()).hexdigest()[:12], 16) / 16 ** 12
+    return "full" if u < reasoning_frac else "lean"
+
+
+def system_prompt(schema: str, variant: str = "full") -> str:
+    fields = schema_fields(schema, variant)
     lines = "\n".join(f"- {_FIELD_DESC[f]}" for f in fields)
     order = ", ".join(fields)
     return (

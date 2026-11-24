@@ -41,6 +41,10 @@ def main():
     p.add_argument("--no-temperature", action="store_true",
                    help="omit temperature (needed for models that reject it)")
     p.add_argument("--concurrency", type=int, default=8)
+    p.add_argument("--lean", action="store_true",
+                   help="drop 'tests' and 'reasoning' from the JSON schema (fewer output tokens)")
+    p.add_argument("--reasoning-frac", type=float, default=0.1,
+                   help="with --lean, fraction of trials (fixed by trial-key hash) that keep the full schema")
 
     p = sub.add_parser("analyze", help="tables and report from a raw.jsonl")
     p.add_argument("--data", default="results/raw.jsonl")
@@ -57,6 +61,7 @@ def main():
         trials = _trials(a)
         temp = None if a.no_temperature else a.temperature
         for spec in a.models:
-            asyncio.run(run_trials(trials, make_provider(spec, temp), spec, a.out, a.concurrency))
+            asyncio.run(run_trials(trials, make_provider(spec, temp), spec, a.out, a.concurrency,
+                                   lean=a.lean, reasoning_frac=a.reasoning_frac))
     elif a.cmd == "analyze":
         print(run_analysis(a.data, a.outdir, a.ref))

@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from .design import ACTIONS, URGENCY, system_prompt, trial_key
+from .design import ACTIONS, URGENCY, choose_variant, system_prompt, trial_key
 
 
 def _canon(value, allowed):
@@ -44,7 +44,8 @@ def load_done(path, model_spec):
     return done
 
 
-async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_attempts=3):
+async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_attempts=3,
+                     lean=False, reasoning_frac=0.1):
     done = load_done(out_path, model_spec)
     todo = [t for t in trials if trial_key(model_spec, t) not in done]
     print(f"{model_spec}: {len(trials)} trials, {len(done)} already done, {len(todo)} to run")
@@ -53,7 +54,9 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
     out = open(out_path, "a", buffering=1)
 
     async def one(t):
-        sys_p = system_prompt(t["schema"])
+        key = trial_key(model_spec, t)
+        variant = choose_variant(key, lean, reasoning_frac)
+        sys_p = system_prompt(t["schema"], variant)
         async with sem:
             obj, err, raw, attempts = None, "no_attempt", "", 0
             for attempt in range(1, max_attempts + 1):
@@ -68,7 +71,7 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
                 if obj is not None:
                     break
             row = {k: v for k, v in t.items()}
-            row.update(model=model_spec, key=trial_key(model_spec, t), valid=obj is not None,
+            row.update(model=model_spec, key=key, schema_variant=variant, valid=obj is not None,
                        error=err if obj is None else None, attempts=attempts, raw=raw)
             if obj is not None:
                 row.update(
