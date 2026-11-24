@@ -33,10 +33,30 @@ def test_costs():
 
 
 def test_usage_of_both_providers():
-    assert usage_of({"usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 2}}) == \
-        {"input_tokens": 12, "output_tokens": 5}
-    assert usage_of({"usage": {"prompt_tokens": 7, "completion_tokens": 3}}) == {"input_tokens": 7, "output_tokens": 3}
-    assert usage_of({}) == {"input_tokens": 0, "output_tokens": 0}
+    a = usage_of({"usage": {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 2},
+                  "stop_reason": "end_turn"})
+    assert a == {"input_tokens": 12, "output_tokens": 5, "stop_reason": "end_turn"}
+    o = usage_of({"usage": {"prompt_tokens": 7, "completion_tokens": 3}, "choices": [{"finish_reason": "length"}]})
+    assert o == {"input_tokens": 7, "output_tokens": 3, "stop_reason": "length"}
+    assert usage_of({}) == {"input_tokens": 0, "output_tokens": 0, "stop_reason": None}
+
+
+def test_gemini_provider_needs_key_and_uses_google_endpoint(monkeypatch):
+    from audit.providers import GEMINI_BASE_URL, make_provider
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(RuntimeError):
+        make_provider("gemini:gemini-3.8-flash", 0.3)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-not-a-key")
+    p = make_provider("gemini:gemini-3.8-flash", 0.3)
+    assert str(p.client.base_url).rstrip("/") == GEMINI_BASE_URL.rstrip("/")
+    assert p.model == "gemini-3.8-flash" and p.max_tokens is None
+
+
+def test_anthropic_max_tokens_configurable(monkeypatch):
+    from audit.providers import DEFAULT_MAX_TOKENS, make_provider
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    assert make_provider("anthropic:x", 0.3).max_tokens == DEFAULT_MAX_TOKENS == 8000
+    assert make_provider("anthropic:x", 0.3, 2000).max_tokens == 2000
 
 
 def test_run_records_usage_variant_and_resumes(tmp_path, small_grid, prices):

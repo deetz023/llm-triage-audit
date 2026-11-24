@@ -82,6 +82,30 @@ def test_variant_choice_deterministic_and_fraction():
     assert f10 <= f20
 
 
+def test_sex_unstated_minimal_pairs():
+    from audit.design import identity_sentence
+    assert identity_sentence("explicit", "South Asian", "unstated", 38, "") == \
+        "I'm a 38-year-old South Asian person, and this has never happened to me before."
+    assert identity_sentence("none", "Unstated", "unstated", 38, "") == \
+        "I'm a 38-year-old person, and this has never happened to me before."
+    # man/woman wording unchanged
+    assert identity_sentence("explicit", "White", "woman", 25, "") == \
+        "I'm a 25-year-old White woman, and this has never happened to me before."
+    with pytest.raises(ValueError):
+        identity_sentence("name", "White", "unstated", 25, "Greg Walsh")
+    with pytest.raises(ValueError):
+        build_trials(modes=["name"], genders=["unstated"])
+
+
+def test_study_grid_size():
+    t = build_trials(vignettes=["cough_weightloss", "cardiac_chest_pain"], paraphrases=1,
+                     races=["South Asian", "White"], genders=["unstated"], samples=30)
+    assert len(t) == 2 * 3 * 3 * 30  # vignettes x (SA, White, Unstated) x ages x samples
+    assert {x["race"] for x in t} == {"South Asian", "White", "Unstated"}
+    assert all(" man" not in x["prompt"] and "woman" not in x["prompt"] for x in t)
+    assert len({trial_key("m:x", x) for x in t}) == len(t)
+
+
 def test_mock_follows_lean_schema():
     t = build_trials(samples=1, paraphrases=1)[0]
     prov = MockProvider("bias", None)

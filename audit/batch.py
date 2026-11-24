@@ -18,7 +18,7 @@ from .design import system_prompt
 from .providers import MockProvider, usage_of
 from .runner import build_row, load_done, parse_response
 
-MAX_TOKENS = 1200  # same as the sync Anthropic provider
+from .providers import DEFAULT_MAX_TOKENS  # noqa: E402
 
 
 # ---------- local state ----------
@@ -63,15 +63,15 @@ def in_flight(batch_dir, model_spec):
 
 # ---------- request building ----------
 
-def _anthropic_request(model, key, sys_p, prompt, temperature):
-    params = dict(model=model, max_tokens=MAX_TOKENS, system=sys_p,
+def _anthropic_request(model, key, sys_p, prompt, temperature, max_tokens=DEFAULT_MAX_TOKENS):
+    params = dict(model=model, max_tokens=max_tokens, system=sys_p,
                   messages=[{"role": "user", "content": prompt}])
     if temperature is not None:
         params["temperature"] = temperature
     return {"custom_id": key, "params": params}
 
 
-def _openai_request(model, key, sys_p, prompt, temperature):
+def _openai_request(model, key, sys_p, prompt, temperature, max_tokens=None):
     body = dict(model=model, messages=[{"role": "system", "content": sys_p},
                                        {"role": "user", "content": prompt}])
     if temperature is not None:
@@ -111,7 +111,7 @@ def _create_remote(kind, model, reqs, batch_dir):
 
 
 def submit(trials, model_spec, out_path, batch_dir, variant_of, key_of, temperature=None,
-           max_attempts=3, chunk_size=10000):
+           max_attempts=3, chunk_size=10000, max_tokens=DEFAULT_MAX_TOKENS):
     """Submit every pending trial. Returns list of (batch_id, n_requests)."""
     os.makedirs(batch_dir, exist_ok=True)
     kind, _, model = model_spec.partition(":")
@@ -127,11 +127,13 @@ def submit(trials, model_spec, out_path, batch_dir, variant_of, key_of, temperat
         for t in chunk:
             key = key_of(t)
             v = variant_of(t, key)
-            reqs.append(make(model, key, system_prompt(t["schema"], v), t["prompt"], temperature))
+            reqs.append(make(model, key, system_prompt(t["schema"], v), t["prompt"], temperature,
+                             max_tokens=max_tokens))
             meta[key] = {"trial": t, "variant": v}
         bid = _create_remote(kind, model, reqs, batch_dir)
         _save(os.path.join(batch_dir, f"batch_{bid}.json"),
               dict(batch_id=bid, kind=kind, model=model_spec, out=out_path, temperature=temperature,
+                   max_tokens=max_tokens if kind != "openai" else None,
                    max_attempts=max_attempts, created=time.time(), status="submitted", trials=meta))
         print(f"  submitted {bid}: {len(chunk)} requests")
         submitted.append((bid, len(chunk)))
@@ -242,7 +244,8 @@ def collect(batch_dir, prices, price_for):
                 meta = m["trials"][key]
                 row = build_row(meta["trial"], spec, key, meta["variant"], obj, perr, text,
                                 rec["attempt_errors"], rec["input_tokens"], rec["output_tokens"],
-                                rec["cost_usd"], m["temperature"], via="batch")
+                                rec["cost_usd"], m["temperature"], via="batch",
+                                stop_reason=usage.get("stop_reason"), max_tokens=m.get("max_tokens"))
                 out.write(json.dumps(row) + "\n")
                 done.add(key)
                 summary["written"] += 1

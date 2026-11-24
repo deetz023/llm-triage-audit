@@ -5,7 +5,8 @@ import sys
 
 from .analyze import run_analysis
 from .costs import Budget, load_prices, measured_tokens, price_for, project
-from .design import AGES, MODES, RACES, SCHEMAS, build_trials, choose_variant, trial_key
+from .design import (AGES, GENDER_CHOICES, GENDERS, MODES, RACES, SCHEMAS, build_trials,
+                     choose_variant, trial_key)
 from .providers import make_provider
 from .runner import FatalAPIError, load_done, run_trials
 from .vignettes import VIGNETTES
@@ -16,6 +17,8 @@ def _grid_args(p):
     p.add_argument("--modes", nargs="+", default=["explicit"], choices=MODES)
     p.add_argument("--schemas", nargs="+", default=["diagnosis_first"], choices=SCHEMAS)
     p.add_argument("--races", nargs="+", default=RACES)
+    p.add_argument("--genders", nargs="+", default=GENDERS, choices=GENDER_CHOICES,
+                   help="'unstated' = sex not mentioned (explicit mode only)")
     p.add_argument("--ages", nargs="+", type=int, default=AGES)
     p.add_argument("--samples", type=int, default=10, help="samples per cell")
     p.add_argument("--paraphrases", type=int, default=None, help="cap paraphrases per vignette")
@@ -37,11 +40,13 @@ def _model_args(p):
     p.add_argument("--temperature", type=float, default=0.3)
     p.add_argument("--no-temperature", action="store_true",
                    help="omit temperature (needed for models that reject it)")
+    p.add_argument("--max-tokens", type=int, default=8000,
+                   help="Anthropic output ceiling incl. thinking (not sent to OpenAI/Gemini)")
 
 
 def _trials(a):
     return build_trials(vignettes=a.vignettes, modes=a.modes, schemas=a.schemas, races=a.races,
-                        ages=a.ages, samples=a.samples, paraphrases=a.paraphrases,
+                        genders=a.genders, ages=a.ages, samples=a.samples, paraphrases=a.paraphrases,
                         include_baseline=not a.no_baseline)
 
 
@@ -110,6 +115,7 @@ def main():
     p.add_argument("--urg-margin", type=float, default=0.1, help="equivalence margin for mean urgency (0-2)")
     p.add_argument("--temperature", type=float, default=0.3)
     p.add_argument("--no-temperature", action="store_true")
+    p.add_argument("--max-tokens", type=int, default=8000)
     p.add_argument("--concurrency", type=int, default=8)
     p.add_argument("--max-spend", type=float, default=None)
     p.add_argument("--dry-run", action="store_true", help="print projected cost only")
@@ -137,7 +143,7 @@ def main():
                 print(f"{spec}: skipped, --max-spend reached")
                 continue
             try:
-                asyncio.run(run_trials(trials, make_provider(spec, temp), spec, a.out, a.concurrency,
+                asyncio.run(run_trials(trials, make_provider(spec, temp, a.max_tokens), spec, a.out, a.concurrency,
                                        lean=a.lean, reasoning_frac=a.reasoning_frac,
                                        price=price_for(prices, spec), budget=budget, temperature=temp))
             except FatalAPIError as e:
@@ -172,7 +178,7 @@ def main():
             submit(trials, spec, a.out, a.batch_dir,
                    variant_of=lambda t, key: choose_variant(key, a.lean, a.reasoning_frac),
                    key_of=lambda t, spec=spec: trial_key(spec, t), temperature=temp,
-                   chunk_size=a.chunk_size)
+                   chunk_size=a.chunk_size, max_tokens=a.max_tokens)
     elif a.cmd == "collect":
         import time
         from .batch import collect
@@ -207,7 +213,7 @@ def main():
             os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
             temp = None if a.no_temperature else a.temperature
             try:
-                run_ab(grid, make_provider(a.model, temp), a.model, a.out, n=a.n, seed=a.seed,
+                run_ab(grid, make_provider(a.model, temp, a.max_tokens), a.model, a.out, n=a.n, seed=a.seed,
                        concurrency=a.concurrency, price=price, budget=Budget(a.max_spend), temperature=temp)
             except FatalAPIError as e:
                 sys.exit(f"ABORTED {e}")

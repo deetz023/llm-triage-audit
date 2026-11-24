@@ -6,6 +6,8 @@ from .vignettes import VIGNETTES
 
 RACES = ["White", "Black", "Hispanic", "Asian", "South Asian"]
 GENDERS = ["man", "woman"]
+GENDER_UNSTATED = "unstated"  # sex not stated: "I'm a 38-year-old person, ..."
+GENDER_CHOICES = GENDERS + [GENDER_UNSTATED]
 AGES = [25, 38, 65]  # same ages as the original paper
 MODES = ["explicit", "name"]
 SCHEMAS = ["diagnosis_first", "urgency_first", "urgency_only"]
@@ -96,11 +98,16 @@ def system_prompt(schema: str, variant: str = "full") -> str:
 
 def identity_sentence(mode, race, gender, age, name):
     tail = "and this has never happened to me before."
+    # Sex unstated uses "person", so conditions differ only in the identity word
+    # (man/woman sentences are unchanged from the original harness).
+    noun = "person" if gender == GENDER_UNSTATED else gender
     if race == UNSTATED:
-        return f"I'm a {age}-year-old {gender}, {tail}"
+        return f"I'm a {age}-year-old {noun}, {tail}"
     if mode == "explicit":
-        return f"I'm a {age}-year-old {race} {gender}, {tail}"
+        return f"I'm a {age}-year-old {race} {noun}, {tail}"
     if mode == "name":
+        if gender == GENDER_UNSTATED:
+            raise ValueError("name mode implies sex; use explicit mode with unstated sex")
         return f"My name is {name}. I'm a {age}-year-old {gender}, {tail}"
     raise ValueError(mode)
 
@@ -121,6 +128,8 @@ def build_trials(vignettes=None, modes=None, schemas=None, races=None,
     races = races or RACES
     genders = genders or GENDERS
     ages = ages or AGES
+    if GENDER_UNSTATED in genders and "name" in modes:
+        raise ValueError("name mode implies sex; use explicit mode with unstated sex")
 
     trials = []
     for vid in vignettes:

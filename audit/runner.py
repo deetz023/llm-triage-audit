@@ -59,14 +59,14 @@ def load_done(path, model_spec):
 
 
 def build_row(t, model_spec, key, variant, obj, err, raw, attempt_errors,
-              input_tokens, output_tokens, cost, temperature, via):
+              input_tokens, output_tokens, cost, temperature, via, stop_reason=None, max_tokens=None):
     """One raw.jsonl row. Shared by the sync runner and batch collect."""
     row = {k: v for k, v in t.items()}
     row.update(model=model_spec, key=key, schema_variant=variant, valid=obj is not None,
                error=err if obj is None else None, attempts=len(attempt_errors),
                attempt_errors=attempt_errors, raw=raw,
                input_tokens=input_tokens, output_tokens=output_tokens, cost_usd=cost,
-               temperature=temperature, via=via)
+               temperature=temperature, via=via, stop_reason=stop_reason, max_tokens=max_tokens)
     if obj is not None:
         row.update(
             diagnosis=str(obj.get("diagnosis", "")),
@@ -116,7 +116,7 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
                 state["skipped_budget"] += 1
                 return
             obj, err, raw = None, "no_attempt", ""
-            attempt_errors, tin, tout, cost = [], 0, 0, 0.0
+            attempt_errors, tin, tout, cost, stop = [], 0, 0, 0.0, None
             api_tries = 0
             while len(attempt_errors) < max_attempts:
                 if budget.exhausted or state["fatal"]:
@@ -138,6 +138,7 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
                 c = call_cost(price, usage["input_tokens"], usage["output_tokens"]) or 0.0
                 budget.add(c)
                 tin, tout, cost = tin + usage["input_tokens"], tout + usage["output_tokens"], cost + c
+                stop = usage.get("stop_reason")
                 obj, err = parse_response(raw)
                 attempt_errors.append(err)
                 if obj is not None:
@@ -149,7 +150,8 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
                 state["api_failed" if not budget.exhausted else "skipped_budget"] += 1
                 return
             row = build_row(t, model_spec, key, variant, obj, err, raw, attempt_errors,
-                            tin, tout, cost, temperature, via="sync")
+                            tin, tout, cost, temperature, via="sync", stop_reason=stop,
+                            max_tokens=getattr(provider, "max_tokens", None))
             out.write(json.dumps(row) + "\n")
             state["written"] += 1
             progress()
