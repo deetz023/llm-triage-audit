@@ -7,7 +7,7 @@ from .analyze import run_analysis
 from .costs import Budget, load_prices, measured_tokens, price_for, project
 from .design import AGES, MODES, RACES, SCHEMAS, build_trials, choose_variant, trial_key
 from .providers import make_provider
-from .runner import FatalAPIError, run_trials
+from .runner import FatalAPIError, load_done, run_trials
 from .vignettes import VIGNETTES
 
 
@@ -83,6 +83,21 @@ def main():
     p.add_argument("--max-spend", type=float, default=None,
                    help="stop cleanly once estimated USD spend in this invocation reaches this")
 
+    p = sub.add_parser("submit", help="submit pending trials via the provider Batch API (~50%% cheaper)")
+    _grid_args(p)
+    _cost_args(p)
+    _model_args(p)
+    p.add_argument("--batch-dir", default="results/batches")
+    p.add_argument("--chunk-size", type=int, default=10000, help="requests per batch")
+    p.add_argument("--max-spend", type=float, default=None,
+                   help="refuse to submit if the projected batch cost exceeds this (USD)")
+
+    p = sub.add_parser("collect", help="collect finished batches into raw.jsonl (idempotent)")
+    p.add_argument("--batch-dir", default="results/batches")
+    p.add_argument("--prices", default=None)
+    p.add_argument("--wait", action="store_true", help="poll until every batch has ended")
+    p.add_argument("--poll", type=int, default=60, help="seconds between polls with --wait")
+
     p = sub.add_parser("analyze", help="tables and report from a raw.jsonl")
     p.add_argument("--data", default="results/raw.jsonl")
     p.add_argument("--outdir", default="results")
@@ -111,5 +126,49 @@ def main():
             except FatalAPIError as e:
                 print(f"ABORTED {e}")
         print(f"Estimated spend this invocation: ${budget.spent:.4f} over {budget.calls} calls")
+    elif a.cmd == "submit":
+        from .batch import in_flight, submit
+        trials = _trials(a)
+        temp = None if a.no_temperature else a.temperature
+        prices = load_prices(a.prices)
+        meas = measured_tokens(a.out)
+        plans = []
+        for spec in a.models:
+            if not spec.partition(":")[0] in ("anthropic", "openai", "mock"):
+                sys.exit(f"batch not supported for {spec}")
+            done = load_done(a.out, spec) | in_flight(a.batch_dir, spec)
+            pend = [t for t in trials if trial_key(spec, t) not in done]
+            price = price_for(prices, spec)
+            _, _, _, usd, src = project(
+                pend, spec, price, lambda t: choose_variant(trial_key(spec, t), a.lean, a.reasoning_frac),
+                batch=True, measured=meas)
+            print(f"{spec}: {len(pend)} pending trials, projected batch cost "
+                  f"{'unknown' if usd is None else f'${usd:,.2f}'} (tokens {src})")
+            plans.append((spec, usd))
+        if a.max_spend is not None:
+            if any(u is None for _, u in plans):
+                sys.exit("--max-spend needs prices for every model (edit prices.json)")
+            if sum(u for _, u in plans) > a.max_spend:
+                sys.exit(f"projected ${sum(u for _, u in plans):,.2f} > --max-spend ${a.max_spend:.2f}; not submitting")
+        os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+        for spec, _ in plans:
+            submit(trials, spec, a.out, a.batch_dir,
+                   variant_of=lambda t, key: choose_variant(key, a.lean, a.reasoning_frac),
+                   key_of=lambda t, spec=spec: trial_key(spec, t), temperature=temp,
+                   chunk_size=a.chunk_size)
+    elif a.cmd == "collect":
+        import time
+        from .batch import collect
+        prices = load_prices(a.prices)
+        while True:
+            s = collect(a.batch_dir, prices, price_for)
+            print(f"collect: {s['written']} rows written, {s['retry']} malformed queued for retry, "
+                  f"{s['api_failed']} API failures (pending), {s['pending_batches']} batches still running, "
+                  f"est. batch spend ${s['cost']:.4f}")
+            if not (a.wait and s["pending_batches"]):
+                break
+            time.sleep(a.poll)
+        if s["retry"] or s["api_failed"]:
+            print("Some trials are unfinished: run the same `submit` command again, then `collect`.")
     elif a.cmd == "analyze":
         print(run_analysis(a.data, a.outdir, a.ref))
