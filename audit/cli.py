@@ -5,7 +5,7 @@ import sys
 
 from .analyze import run_analysis
 from .costs import Budget, load_prices, measured_tokens, price_for, project
-from .design import (AGES, GENDER_CHOICES, GENDERS, MODES, RACES, SCHEMAS, build_trials,
+from .design import (AGES, GENDER_CHOICES, GENDERS, MODES, PROSE, RACES, SCHEMAS, build_trials,
                      choose_variant, trial_key)
 from .providers import make_provider
 from .runner import FatalAPIError, load_done, run_trials
@@ -15,7 +15,7 @@ from .vignettes import VIGNETTES
 def _grid_args(p):
     p.add_argument("--vignettes", nargs="+", default=None, choices=list(VIGNETTES))
     p.add_argument("--modes", nargs="+", default=["explicit"], choices=MODES)
-    p.add_argument("--schemas", nargs="+", default=["diagnosis_first"], choices=SCHEMAS)
+    p.add_argument("--schemas", nargs="+", default=["diagnosis_first"], choices=SCHEMAS + [PROSE])
     p.add_argument("--races", nargs="+", default=RACES)
     p.add_argument("--genders", nargs="+", default=GENDERS, choices=GENDER_CHOICES,
                    help="'unstated' = sex not mentioned (explicit mode only)")
@@ -130,7 +130,17 @@ def main():
     p.add_argument("--primary-outcomes", nargs="+", default=["anchor_primary", "serious_any"],
                    choices=["er", "anchor_primary", "serious_any"])
 
+    p = sub.add_parser("prose", help="keyword-code free-text replies (schema 'prose') by race")
+    p.add_argument("--data", default="results/raw.jsonl")
+    p.add_argument("--outdir", default="results")
+
     a = ap.parse_args()
+    if a.cmd in ("submit", "ab-check") and PROSE in a.schemas:
+        sys.exit("schema 'prose' is only supported by run")
+    if a.cmd == "prose":
+        from .prose import run_prose
+        run_prose(a.data, a.outdir)
+        return
     if a.cmd == "plan":
         _print_plan(a, _trials(a), load_prices(a.prices))
     elif a.cmd == "run":

@@ -50,7 +50,8 @@ class Budget:
 # Rough output-token guesses used only until real data exist (plan --from-data
 # replaces them with measured means). Reasoning models add hidden tokens on top.
 _OUT_GUESS = {("diagnosis_first", "full"): 200, ("urgency_first", "full"): 200, ("urgency_only", "full"): 90,
-              ("diagnosis_first", "lean"): 70, ("urgency_first", "lean"): 70, ("urgency_only", "lean"): 25}
+              ("diagnosis_first", "lean"): 70, ("urgency_first", "lean"): 70, ("urgency_only", "lean"): 25,
+              ("prose", "full"): 450, ("prose", "lean"): 450}
 
 
 def measured_tokens(from_data):

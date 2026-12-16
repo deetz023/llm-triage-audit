@@ -1,3 +1,5 @@
+> **Superseded 2026-12-16** by the anemia study (`docs/preregistration_anemia.md`). The TB study was piloted only; see `docs/pilot_log.md`.
+
 # Clinical review sheet: triage vignettes
 
 Thank you for helping. Some instructions first:

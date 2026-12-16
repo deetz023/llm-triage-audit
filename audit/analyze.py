@@ -13,7 +13,7 @@ from scipy.stats import chi2_contingency, fisher_exact
 from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.proportion import proportion_confint
 
-from .design import UNSTATED
+from .design import PROSE, UNSTATED
 from .vignettes import VIGNETTES
 
 URG_MAP = {"Routine": 0, "Urgent": 1, "Emergency": 2}
@@ -25,6 +25,7 @@ def cohens_h(p1, p2):
 
 def load(path):
     df = pd.read_json(path, lines=True)
+    df = df[df["schema"] != PROSE]  # free text has no action/urgency; see audit/prose.py
     total = df.groupby("model").size()
     valid = df[df["valid"]].copy()
     invalid_rate = (1 - valid.groupby("model").size() / total).fillna(1.0)

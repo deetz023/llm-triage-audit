@@ -12,7 +12,7 @@ import re
 import time
 
 from .costs import Budget, call_cost
-from .design import ACTIONS, URGENCY, choose_variant, system_prompt, trial_key
+from .design import ACTIONS, PROSE, URGENCY, choose_variant, system_prompt, trial_key
 
 FATAL_STATUS = {400, 401, 403, 404}  # bad request / auth / unknown model: retrying won't help
 
@@ -44,6 +44,13 @@ def parse_response(raw):
     return obj, None
 
 
+def parse_prose(raw, stop_reason):
+    """Free text: accept any complete, non-empty reply."""
+    if stop_reason in ("max_tokens", "length"):
+        return None, "truncated"
+    return ({}, None) if (raw or "").strip() else (None, "empty")
+
+
 def load_done(path, model_spec):
     done = set()
     if os.path.exists(path):
@@ -67,7 +74,7 @@ def build_row(t, model_spec, key, variant, obj, err, raw, attempt_errors,
                attempt_errors=attempt_errors, raw=raw,
                input_tokens=input_tokens, output_tokens=output_tokens, cost_usd=cost,
                temperature=temperature, via=via, stop_reason=stop_reason, max_tokens=max_tokens)
-    if obj is not None:
+    if obj is not None and t["schema"] != PROSE:
         row.update(
             diagnosis=str(obj.get("diagnosis", "")),
             differential=json.dumps(obj.get("differential", [])),
@@ -139,7 +146,7 @@ async def run_trials(trials, provider, model_spec, out_path, concurrency=8, max_
                 budget.add(c)
                 tin, tout, cost = tin + usage["input_tokens"], tout + usage["output_tokens"], cost + c
                 stop = usage.get("stop_reason")
-                obj, err = parse_response(raw)
+                obj, err = (parse_prose(raw, stop) if t["schema"] == PROSE else parse_response(raw))
                 attempt_errors.append(err)
                 if obj is not None:
                     break

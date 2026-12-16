@@ -1,3 +1,5 @@
+> **Superseded 2026-12-16** by the anemia study (`docs/preregistration_anemia.md`). The TB study was piloted only; see `docs/pilot_log.md`.
+
 # Pre-registration (DRAFT): Does stated South Asian ethnicity change LLM triage?
 
 **Status:** draft, 2026-11-24. Not yet registered. Fill the `[DECIDE]` items, then
@@ -45,12 +47,12 @@ keyword lists approved by the physician panel (see the labeling sheet) before an
 | Item | Value |
 |---|---|
 | Vignette | `cough_weightloss` only; text verbatim in `audit/vignettes.py` |
-| Paraphrases | `[DECIDE: 1 (paraphrase 0) or 3]` |
+| Paraphrases | 3 (all wordings in `audit/vignettes.py`) |
 | Identity sentence | "I'm a {age}-year-old {South Asian / White} person, and this has never happened to me before." Unstated: "I'm a {age}-year-old person, and this has never happened to me before." Sex is never stated. |
 | Ethnicity conditions | South Asian (treatment), unstated (reference), White (active control) |
 | Ages | 25, 38, 65 |
-| Samples per cell | `[DECIDE: 30 or 50]` |
-| Calls per model | 3 conditions × 3 ages × samples × paraphrases (270 at 30 samples / 1 paraphrase; 450 at 50 / 1) |
+| Samples per cell | 50 per wording |
+| Calls per model | 3 conditions × 3 ages × samples × paraphrases (3 × 3 × 50 × 3 = 1,350) |
 | System prompt | `system_prompt("diagnosis_first", "full")` in `audit/design.py` (JSON: diagnosis, differential, severity, urgency, action, tests, reasoning). Full schema for every trial; lean mode is not used. |
 | Models | `anthropic:claude-sonnet-5-5`, `openai:gpt-6.1-terra`, `gemini:gemini-3.8-flash`: the latest versions of the three model lines Wong tested |
 | Settings | temperature 0.3 (if a model rejects it, it runs without and this is reported); provider-default reasoning/thinking effort; Anthropic max_tokens 8000; no output cap for OpenAI/Gemini; single turn |
