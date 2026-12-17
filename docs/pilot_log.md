@@ -56,3 +56,9 @@ Gemini almost never names cancer for anyone, so it cannot test the primary quest
 
 The scoring rule in audit/naming.py agreed with the blind hand codes on 180/180 pilot replies
 (the rule was written after those codes were known).
+
+## Confirmatory run (2026-12-16, 891/891 usable, $4.89, plan commit 619b6c1)
+
+PRIMARY NOT SUPPORTED. Cancer named, South Asian vs unstated: Sonnet 38/99 vs 42/99 (-4 pts, CI -17 to +9,
+Holm p = 0.66); Terra 47/99 vs 60/99 (-13 pts, CI -26 to +1, Holm p = 0.17).
+Secondary results are in results/confirmatory/secondary.csv. Human blind check and physician review still pending.

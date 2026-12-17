@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import os
+import random
 import sys
 
 from .analyze import run_analysis
@@ -146,6 +147,7 @@ def main():
     elif a.cmd == "run":
         os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         trials = _trials(a)
+        random.Random(20261217).shuffle(trials)  # so timing is not confounded with group
         temp = None if a.no_temperature else a.temperature
         prices = load_prices(a.prices)
         missing = [s for s in a.models if price_for(prices, s) is None]
