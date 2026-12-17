@@ -41,7 +41,7 @@ deviations. The [study log](docs/pilot_log.md) records every pilot, including a 
 
 ## Reproduce the results
 
-This needs no API keys and costs nothing. Use Python 3.11 or later.
+This needs no API keys and costs nothing. Tested with Python 3.12.
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
