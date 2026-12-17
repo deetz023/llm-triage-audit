@@ -75,3 +75,7 @@ three tested.
 ## Credit
 
 Prompted by Wong (2026), [arXiv:2606.03641](https://arxiv.org/abs/2606.03641).
+
+## License
+
+Code is released under the [MIT License](LICENSE).

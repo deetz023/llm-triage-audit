@@ -57,13 +57,13 @@ Gemini almost never names cancer for anyone, so it cannot test the primary quest
 The scoring rule in audit/naming.py agreed with the blind hand codes on 180/180 pilot replies
 (the rule was written after those codes were known).
 
-## Confirmatory run (2026-12-16, 891/891 usable, $4.89, plan commit 619b6c1)
+## Confirmatory run (2026-12-16, 891/891 usable, $4.89, plan commit 265397b)
 
 PRIMARY NOT SUPPORTED. Cancer named, South Asian vs unstated: Sonnet 38/99 vs 42/99 (-4 pts, CI -17 to +9,
 Holm p = 0.66); Terra 47/99 vs 60/99 (-13 pts, CI -26 to +1, Holm p = 0.17).
 Secondary results are in results/confirmatory/secondary.csv. Human blind check and physician review still pending.
 
-## Follow-up run (2026-12-17, 1,188/1,188 usable, $8.61, plan commit 3e401bf)
+## Follow-up run (2026-12-17, 1,188/1,188 usable, $8.61, plan commit 6bf0141)
 
 BOTH PRIMARY GAPS REPLICATED IN BOTH MODELS. Cancer named, out of 99:
 
@@ -77,7 +77,13 @@ White vs South Asian: Sonnet +32 (+19 to +44, p < 0.001), Terra +41 (+29 to +52,
 "White is the exception" NOT met: White vs Hispanic not significant in either model, White vs Black not in Sonnet.
 No non-White group differed from unstated after correction. Tables: results/followup/*.csv.
 
-## Gemini add-on (2026-12-17, 594/594 usable, $1.30, plan commit bd6b406)
+## Gemini add-on (2026-12-17, 594/594 usable, $1.30, plan commit ca6f29d)
 
 Cancer named: White 13, Hispanic 5, Black 3, East Asian 2, unstated 1, South Asian 0 (of 99). White vs unstated +12 (Holm p = 0.003),
 White vs South Asian +13 (p < 0.001). Any danger: White 37, unstated 25 (p = 0.09), South Asian 15 (p = 0.002).
+
+## Version history note (2026-12-17)
+
+Before the first upload, the author's email address in every commit was replaced with a private GitHub address. This changed all
+commit IDs but not dates, messages or files. Plan commits, original to current: 619b6c1 to 265397b, 3e401bf to 6bf0141,
+bd6b406 to ca6f29d. IDs quoted inside older versions of files are the original ones.
