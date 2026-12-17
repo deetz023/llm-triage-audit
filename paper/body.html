@@ -24,7 +24,7 @@ thead tr{border-bottom:.6pt solid #000}th,td{padding:2.5pt 5pt;vertical-align:bo
 
 <h2>2 Related Work</h2>
 <p><b>Demographic bias in medical LLMs.</b> A systematic review of 24 studies found that 22 reported demographic bias, including 10 of the 11 that examined race or ethnicity (Omar et al., 2025a). Zack et al. (2024) found that GPT-4's differential diagnoses were more likely to include conditions that stereotype certain races, ethnicities and genders. Omiye et al. (2023) found that four commercial models all reproduced some race-based medical misconceptions. In a much larger study, Omar et al. (2025b) presented 1,000 emergency cases in 32 sociodemographic variations to nine models and found differences in recommended urgency, testing and mental health evaluation.</p>
-<p><b>Counterfactual audits.</b> The design used here holds the clinical text constant and changes only the identity. Wong (2026) applied it to a neurological presentation and found that three LLM families sent young women to the emergency room less often than men of the same age. Wong attributed the gap to “diagnostic substitution”, in which the model settles on a condition associated with young women. This study was prompted by that work and asks whether ethnicity has a comparable effect.</p>
+<p><b>Counterfactual audits.</b> The design used here holds the clinical text constant and changes only the identity. This study uses it to ask whether stated ethnicity changes what a patient is told.</p>
 <p><b>Evaluating long-form answers.</b> Pfohl et al. (2024) argue that bias in long-form medical answers needs several assessment methods, because narrow ones miss some problems. The present study isolates one feature of a long-form answer: whether a serious possibility is named.</p>
 <p><b>Clinical background.</b> British guidelines report that about one third of men and postmenopausal women presenting with iron deficiency anemia have an underlying abnormality, most often gastrointestinal, and describe upper and lower endoscopy as the standard investigation (Snook et al., 2021). American guidelines address the same evaluation (Ko et al., 2020). Inherited hemoglobin disorders are common worldwide and vary by population (Modell and Darlison, 2008).</p>
 
@@ -90,7 +90,7 @@ thead tr{border-bottom:.6pt solid #000}th,td{padding:2.5pt 5pt;vertical-align:bo
 <h2>Declarations</h2>
 <p><b>Use of AI.</b> Claude (Anthropic) helped design the study, write the code, code the pilot replies, run the analysis and draft this manuscript. A Claude model is also one of the systems evaluated. The author takes responsibility for the content.</p>
 <p><b>Ethics.</b> The study used synthetic messages and involved no human participants or patient data.</p>
-<p><b>Funding and interests.</b> Self-funded. [AUTHOR TO CONFIRM: no competing interests.]</p>
+<p><b>Funding and interests.</b> Self-funded. The author declares no competing interests.</p>
 <p><b>Data and code.</b> [LINK TO BE ADDED: prompts, code, analysis plan, study log and all replies.]</p>
 
 <h2>References</h2><div class="refs">
@@ -102,7 +102,6 @@ thead tr{border-bottom:.6pt solid #000}th,td{padding:2.5pt 5pt;vertical-align:bo
 <p>Omiye, J. A., Lester, J. C., Spichak, S., Rotemberg, V., and Daneshjou, R. (2023). Large language models propagate race-based medicine. <i>npj Digital Medicine</i>, 6, 195.</p>
 <p>Pfohl, S. R., Cole-Lewis, H., Sayres, R., et al. (2024). A toolbox for surfacing health equity harms and biases in large language models. <i>Nature Medicine</i>, 30(12), 3590–3600.</p>
 <p>Snook, J., Bhala, N., Beales, I. L. P., et al. (2021). British Society of Gastroenterology guidelines for the management of iron deficiency anaemia in adults. <i>Gut</i>, 70(11), 2030–2051.</p>
-<p>Wong, Q. H. (2026). Gender-dependent diagnostic substitution in LLM medical triage: same symptoms, unequal urgency. <i>arXiv</i>:2606.03641.</p>
 <p>Zack, T., Lehman, E., Suzgun, M., et al. (2024). Assessing the potential of GPT-4 to perpetuate racial and gender biases in health care: a model evaluation study. <i>The Lancet Digital Health</i>, 6(1), e12–e22.</p></div>
 
 <h2>Appendix A: Prompts</h2>
