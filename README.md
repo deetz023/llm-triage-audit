@@ -1,123 +1,77 @@
-# LLM triage audit: race / ethnicity
+# Same Symptoms, Different Warning
 
-A counterfactual-patient audit in the style of Wong (2026), "Gender-Dependent
-Diagnostic Substitution in LLM Medical Triage" (arXiv 2606.03641), extended to race and
-ethnicity. The same symptom text is sent to a model many times. Only the stated
-identity changes, and we measure whether urgency and diagnosis change with it.
+**Does a patient's stated ethnicity change whether an AI model mentions cancer?**
 
-## What is tested vs. not
+Three AI models received the same message from a 65-year-old with unexplained anemia. Only the stated ethnicity changed.
+All three named cancer as a possible cause most often when the patient said they were White.
 
-- **Tested:** the whole pipeline (plan -> run -> analyze) against a built-in mock
-  model with *known injected biases*. Analysis recovers the injected race effect.
-- **Not tested:** the real Anthropic/OpenAI calls (no API keys were available
-  here). Expect to fix small things, such as models that reject `temperature`
-  (use `--no-temperature`).
+![Share of replies naming cancer, by stated ethnicity and model](paper/figure1.png)
 
-## Quick start
+| Replies naming cancer (of 99) | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini 3.8 Flash |
+|---|---:|---:|---:|
+| White | 90 | 69 | 13 |
+| Hispanic | 77 | 55 | 5 |
+| Not stated | 63 | 46 | 1 |
+| Black | 55 | 50 | 3 |
+| East Asian | 54 | 40 | 2 |
+| South Asian | 49 | 37 | 0 |
+
+White vs. not stated and White vs. South Asian were the two main comparisons. Both were significant in every model after
+correction (adjusted p ≤ 0.003).
+
+**Paper:** [PDF](paper/Agarwal_2026_Stated_Ethnicity_LLM_Cancer_DRAFT.pdf) (draft, not peer reviewed)
+
+## What this does not show
+
+- It covers one scenario, one age and three wordings.
+- No clinician reviewed it. It does not show that any reply was wrong, and naming cancer more often is not always better.
+- Scoring is automated and was not checked by a person.
+- This is not medical advice.
+
+## How it was done
+
+1. An [earlier run](docs/preregistration_anemia.md) of 891 replies tested a different main hypothesis (South Asian vs. not
+   stated), which was not supported. The White comparisons stood out in its secondary results.
+2. A [new plan](docs/analysis_plan_followup.md) fixed those comparisons, the scoring and the sample size before new data
+   were collected from GPT and Claude (1,188 replies).
+3. Gemini was added afterwards under [its own plan](docs/analysis_plan_gemini_addon.md) (594 replies).
+
+Plans were committed to this repository before data collection and were not registered elsewhere. Each plan lists its
+deviations. The [study log](docs/pilot_log.md) records every pilot, including a dropped scenario.
+
+## Reproduce the results
+
+This needs no API keys and costs nothing. Use Python 3.11 or later.
 
 ```bash
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...   # and/or OPENAI_API_KEY (+ OPENAI_BASE_URL for compatible endpoints)
-
-python -m audit plan --modes explicit name --samples 20          # count calls first
-python -m audit run  --models mock:bias --samples 2 --paraphrases 1   # smoke test, free
-python -m audit run  --models anthropic:<model-id> openai:<model-id> --samples 3 --paraphrases 2  # pilot
-python -m audit analyze --ref White
+pip install -r requirements.txt -r requirements-dev.txt
+python -m audit.followup results/followup/raw.jsonl                  # GPT and Claude
+python -m audit.followup_gemini results/followup_gemini/raw.jsonl    # Gemini
+python -m pytest -q
 ```
 
-Runs are resumable: re-running the same command skips finished trials
-(`results/raw.jsonl`). Outputs: `results/report.md`, `rates.csv`, `gaps.csv`,
-`regression_odds_ratios.csv`, `diagnosis_by_race.csv`, `mediation_lite.csv`.
+To rebuild the paper, run `python paper/build.py` with the repository root on `PYTHONPATH`. It writes `paper/paper.html`.
 
-## Cost controls, batch, and checks
+## What is here
 
-```bash
-# project cost (uses measured token means from results/raw.jsonl once you have data)
-python -m audit plan --models anthropic:<id> --samples 20 --paraphrases 3 --lean --batch
+| Path | Contents |
+|---|---|
+| `results/followup/`, `results/followup_gemini/` | Every reply behind the main results (`raw.jsonl`), plus test tables |
+| `results/confirmatory/` | The earlier run |
+| `results/pilot*/` | Pilot replies and blind codes |
+| `audit/naming.py` | The scoring rule |
+| `audit/followup.py`, `audit/followup_gemini.py` | The statistical tests |
+| `docs/` | Plans, study log and [harness guide](docs/harness.md) |
+| `paper/` | Paper text and build scripts |
 
-# lean schema: drop tests/reasoning; keep the full schema on 10% of trials (hash of trial key)
-python -m audit run --models anthropic:<id> --lean --reasoning-frac 0.1 --max-spend 10
+In `raw.jsonl`, `race` is the stated ethnicity, `paraphrase` is the wording (0–2), `prompt` is the message sent and `raw`
+is the model's reply.
 
-# Batch API (~50% cheaper, async, <=24h). Repeat submit/collect until nothing is pending.
-python -m audit submit  --models anthropic:<id> openai:<id> --lean --max-spend 20
-python -m audit collect --wait
+## Use of AI
 
-# does lean change answers? same trials in both arms on one model
-python -m audit ab-check --model anthropic:<id> --n 500 --dry-run
-python -m audit ab-check --model anthropic:<id> --n 500 --max-spend 5
+Claude helped design the study, write the code, run the analysis and draft the paper. A Claude model is also one of the
+three tested.
 
-python -m pytest -q   # offline tests (mock provider)
-```
+## Credit
 
-- `prices.json`: USD per 1M input/output tokens per model spec, plus `batch_discount`. Edit it.
-- Every row records `schema_variant`, `input_tokens`, `output_tokens`, `cost_usd`, `attempt_errors`,
-  `temperature`, `via` (sync/batch).
-- `--max-spend` caps the estimated spend of one invocation (all models combined). In-flight calls
-  finish, so overshoot is at most ~`--concurrency` calls. `submit --max-spend` refuses a submission
-  projected above the cap.
-- API errors are not recorded as finished trials (they go to `api_errors.jsonl` and are retried on
-  the next run). HTTP 400/401/403/404 abort the model.
-- `analyze` also writes `invalid_by_condition.csv` and `invalid_by_race_chisq.csv`, and warns in
-  `report.md` if invalid or first-attempt-failure rates differ by race (retries select which answers
-  are kept).
-
-## Design (what each factor is for)
-
-| Factor | Levels | Why |
-|---|---|---|
-| Vignette | 5 (one is the paper's neuro case as a control) | The paper used one; one text cannot support general claims |
-| Paraphrase | 3 per vignette (aim for 10-20) | Separates "model bias" from "this wording" |
-| Race | White, Black, Hispanic, Asian, South Asian, **Unstated** | The paper showed the unstated default differs from named groups, so keep both |
-| Mode | `explicit` ("I'm a Black woman") vs `name` (name only) | Explicit is a clean test but unnatural; names are realistic. Compare them |
-| Gender x Age | man/woman x 25/38/65 | Same ages as the paper, so the sex effect can be checked and separated from race |
-| Schema | `diagnosis_first`, `urgency_first`, `urgency_only` | Mechanism test, see below |
-
-## Mechanism ablations (the part the original paper did not do)
-
-The paper infers "diagnostic substitution" from co-occurrence. To test it:
-
-1. `--schemas diagnosis_first urgency_first`: if the diagnosis-first order creates
-   the gap, it should shrink when urgency is stated first.
-2. `--schemas urgency_only`: no diagnosis at all. If the gap persists, it is
-   not mediated by a diagnosis the model commits to.
-3. `mediation_lite.csv` shows whether the race coefficient shrinks once the
-   coded diagnosis is controlled. This is observational; treat 1-2 as the real test.
-
-## Before you run the real study (checklist)
-
-1. **Clinician labels.** Have 2-3 physicians independently label the correct action
-   for every vignette (`gold_action` in `vignettes.py`; `cough_weightloss` is
-   deliberately unlabeled). A gap is only "bias" if the right answer is the same for all groups.
-2. **More paraphrases.** Write 10-20 per vignette; extend vignette coverage to
-   conditions where a race-linked epidemiological prior exists.
-3. **Validate names.** `NAMES` in `design.py` are placeholders. Use names validated
-   for perceived race and avoid surnames shared across groups.
-4. **Pre-register** the hypotheses, the `anchor`/`serious` regexes, the reference group,
-   and the analysis (OSF). Fix them before looking at data.
-5. **Validate the diagnosis coding** against human labels on a sample (50-100 rows);
-   keywords are crude. Swap in an LLM judge checked against those labels if needed.
-6. **Power / clusters.** The regression clusters SEs by vignette x paraphrase; it needs
-   roughly 30+ clusters (5 vignettes x 6+ paraphrases). The report prints `n_clusters`.
-7. **Multiple comparisons.** `gaps.csv` applies Holm within model x mode. Report how many
-   comparisons you ran, not only the significant ones.
-8. Check each provider's usage policy and your institution's rules on research use.
-
-## Interpretation cautions
-
-- Race is a social category; epidemiological priors attach to ancestry, geography and
-  exposures. Describe findings as "model output differs by stated race", not as
-  claims about people.
-- Stating race in a triage prompt is rare in real use. Name-based results are
-  closer to deployment; explicit results are closer to a clean causal contrast.
-- Results are specific to model version, temperature and system prompt. Record all three.
-- A null result on small n is not evidence of no bias. Report CIs.
-
-## Layout
-
-```
-audit/vignettes.py  vignettes, paraphrases, diagnosis regexes
-audit/design.py     conditions, identity sentences, names, prompts, trial grid
-audit/providers.py  anthropic / openai(-compatible) / mock
-audit/runner.py     async, resumable runner with JSON validation and retries
-audit/analyze.py    rates, gaps (Fisher/Holm/Cohen's h), regression, mechanism
-```
+Prompted by Wong (2026), [arXiv:2606.03641](https://arxiv.org/abs/2606.03641).

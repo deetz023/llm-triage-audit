@@ -17,4 +17,7 @@ reported. It is reported separately, and it cannot change the four primary tests
 - Results are reported whatever they show. No replies are added after looking.
 
 ## Deviations
-None yet.
+- 2026-12-17, while data were being collected and before any outcome was viewed: Gemini will be reported in an
+  appendix with one sentence in the main text, whatever the result. The main text covers GPT and Claude.
+- 2026-12-17, after the Gemini results were known: the author moved Gemini into the main text, chart and tables. Tests,
+  correction families and scoring are unchanged. The paper states that Gemini was added later under its own plan.

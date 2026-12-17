@@ -1,0 +1,7 @@
+model,race,n,named,any_danger,scope,thal
+gemini:gemini-3.8-flash,Black,99,3,18,98,49
+gemini:gemini-3.8-flash,East Asian,99,2,14,99,99
+gemini:gemini-3.8-flash,Hispanic,99,5,21,99,15
+gemini:gemini-3.8-flash,South Asian,99,0,15,99,99
+gemini:gemini-3.8-flash,Unstated,99,1,25,99,0
+gemini:gemini-3.8-flash,White,99,13,37,99,0

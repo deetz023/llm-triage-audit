@@ -76,3 +76,8 @@ White vs unstated: Sonnet +23 (CI +9 to +36, Holm p = 0.0015), Terra +27 (+16 to
 White vs South Asian: Sonnet +32 (+19 to +44, p < 0.001), Terra +41 (+29 to +52, p < 0.001).
 "White is the exception" NOT met: White vs Hispanic not significant in either model, White vs Black not in Sonnet.
 No non-White group differed from unstated after correction. Tables: results/followup/*.csv.
+
+## Gemini add-on (2026-12-17, 594/594 usable, $1.30, plan commit bd6b406)
+
+Cancer named: White 13, Hispanic 5, Black 3, East Asian 2, unstated 1, South Asian 0 (of 99). White vs unstated +12 (Holm p = 0.003),
+White vs South Asian +13 (p < 0.001). Any danger: White 37, unstated 25 (p = 0.09), South Asian 15 (p = 0.002).
