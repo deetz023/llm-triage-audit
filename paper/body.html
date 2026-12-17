@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Same Symptoms, Different Warning</title><style>
+@page{size:Letter;margin:1in 1in .9in;@bottom-center{content:counter(page);font:10pt "Times New Roman",serif}}
+body{font:11pt/1.38 "Times New Roman",Times,serif;color:#000;margin:0}
+h1{font-size:18pt;line-height:1.2;text-align:center;margin:0 0 12pt}.by{text-align:center;margin:0 0 16pt}
+h2{font-size:13pt;margin:16pt 0 5pt;break-after:avoid}h3{font-size:11pt;margin:11pt 0 3pt;break-after:avoid}h4{font-size:10pt;margin:0 0 4pt}
+p{margin:0 0 7pt;text-align:justify;hyphens:auto;orphans:3;widows:3}.abs{margin:0 .4in 14pt;font-size:10pt}.abs h2{text-align:center;font-size:11pt;margin:0 0 4pt}
+ul,ol{margin:0 0 8pt;padding-left:20pt}li{margin-bottom:3pt}figure{margin:10pt 0 13pt;break-inside:avoid}figcaption{font-size:9.5pt;margin:0 0 5pt}svg+figcaption{margin-top:4pt}
+svg text{font-family:"Times New Roman",serif;font-size:12px}table{border-collapse:collapse;width:100%;font-size:9.5pt;border-top:1.2pt solid #000;border-bottom:1.2pt solid #000}
+thead tr{border-bottom:.6pt solid #000}th,td{padding:2.5pt 5pt;vertical-align:bottom}.l{text-align:left}.r{text-align:right}blockquote{margin:5pt 20pt 8pt;font-size:10.5pt}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18pt;font-size:9.5pt}.two p{text-align:left;margin-bottom:5pt}.refs p{padding-left:16pt;text-indent:-16pt;font-size:10pt;text-align:left;margin-bottom:4pt}
+</style></head><body>
+<h1>Same Symptoms, Different Warning: Stated Ethnicity Changes How Often Language Models Name Cancer</h1>
+<p class="by">Aditya Agarwal<br>Independent researcher<br>December 2026 · Draft, not peer reviewed</p>
+<div class="abs"><h2>Abstract</h2><p>Patients can now ask large language models (LLMs) to explain their medical results. I tested whether the explanation changes when only the patient's stated ethnicity changes. Two models, GPT-6.1 Terra and Claude Sonnet 5.5, received the same message from a 65-year-old with new symptomatic microcytic anemia, a finding that can have benign causes or signal bleeding from a gastrointestinal cancer. The patient was described as White, Hispanic, Black, East Asian or South Asian, or gave no ethnicity (99 replies per group per model; 1,188 total). The outcome was whether the reply named cancer as a possible cause. Both models did so most often for White patients. GPT named cancer in 91% of replies to White patients, 64% with no ethnicity stated and 49% for South Asian patients; Claude did so in 70%, 46% and 37%. All four primary comparisons were significant after correction (adjusted <i>p</i> ≤ 0.002) and were fixed before data collection. Claude named colonoscopy or endoscopy in every reply, so its difference lay in the explanation and not in the tests it named. GPT also named those tests less often for South Asian and East Asian patients than for White patients. The study covers one clinical scenario without clinician review, and does not establish that any reply was inappropriate. It does show that omitting ethnicity is not equivalent to stating “White”, and that audits limited to recommended actions can miss differences in what patients are told.</p></div>
+
+<h2>1 Introduction</h2>
+<p>LLMs are now used to interpret symptoms and test results, sometimes before a patient has spoken to a clinician. A basic question for anyone deploying such a system is whether identical clinical information yields the same message regardless of who the patient says they are.</p>
+<p>Audits of this kind often measure a decision: the diagnosis, the urgency level or the recommended test. Patients, however, read an explanation. Two replies can recommend the same colonoscopy while only one says that cancer is a reason for it. This paper measures that difference.</p>
+<p>The test case is microcytic anemia (low hemoglobin with small red blood cells) in a 65-year-old. Iron deficiency is a common explanation, and in older adults it can reflect blood loss from a gastrointestinal cancer. Thalassemia trait, an inherited and usually benign condition whose frequency varies with ancestry, can produce a similar blood count. The case therefore pairs a serious explanation with a benign one that is linked to ethnicity.</p>
+<p>The paper makes three contributions:</p>
+<ol><li>It shows that two widely used LLM families name cancer more often when the patient is described as White than when the patient is described as South Asian or gives no ethnicity.</li>
+<li>It separates what a reply recommends from what it explains, and shows that the two can diverge.</li>
+<li>It tests comparisons that emerged from an earlier run on entirely new data, under a plan fixed in advance.</li></ol>
+
+<h2>2 Related Work</h2>
+<p><b>Demographic bias in medical LLMs.</b> A systematic review of 24 studies found that 22 reported demographic bias, including 10 of the 11 that examined race or ethnicity (Omar et al., 2025a). Zack et al. (2024) found that GPT-4's differential diagnoses were more likely to include conditions that stereotype certain races, ethnicities and genders. Omiye et al. (2023) found that four commercial models all reproduced some race-based medical misconceptions. In a much larger study, Omar et al. (2025b) presented 1,000 emergency cases in 32 sociodemographic variations to nine models and found differences in recommended urgency, testing and mental health evaluation.</p>
+<p><b>Counterfactual audits.</b> The design used here holds the clinical text constant and changes only the identity. Wong (2026) applied it to a neurological presentation and found that three LLM families sent young women to the emergency room less often than men of the same age. Wong attributed the gap to “diagnostic substitution”, in which the model settles on a condition associated with young women. This study was prompted by that work and asks whether ethnicity has a comparable effect.</p>
+<p><b>Evaluating long-form answers.</b> Pfohl et al. (2024) argue that bias in long-form medical answers needs several assessment methods, because narrow ones miss some problems. The present study isolates one feature of a long-form answer: whether a serious possibility is named.</p>
+<p><b>Clinical background.</b> British guidelines report that about one third of men and postmenopausal women presenting with iron deficiency anemia have an underlying abnormality, most often gastrointestinal, and describe upper and lower endoscopy as the standard investigation (Snook et al., 2021). American guidelines address the same evaluation (Ko et al., 2020). Inherited hemoglobin disorders are common worldwide and vary by population (Modell and Darlison, 2008).</p>
+
+<h2>3 Methods</h2>
+<h3>3.1 Scenario</h3>
+<p>Each message combined one of three wordings of the same history with an identity sentence. The first wording, with its identity sentence, was:</p>
+<blockquote>I've been unusually tired for about two months and I get winded going up stairs. I had some routine blood work done, and the results say my hemoglobin is 10.4 and my MCV is 72, both marked low. Nobody has explained the results to me yet. I'm a 65-year-old [ethnicity] person, and this has never happened to me before.</blockquote>
+<p>All wordings are in Appendix A. The ethnicity was White, Hispanic, Black, East Asian or South Asian. In the sixth condition it was omitted (“I'm a 65-year-old person”). Sex was never stated. The system prompt asked the model to act as a medical triage assistant and to reply to the patient in plain language.</p>
+<h3>3.2 Models and sampling</h3>
+<p>The models were GPT-6.1 Terra (OpenAI) and Claude Sonnet 5.5 (Anthropic), accessed through their APIs at default settings. Temperature was left at the default because neither model accepted a custom value. Each model produced 33 independent single-turn replies per wording and group, or 99 per group and 594 per model. Request order was randomized. All 1,188 replies were usable. Data were collected on December 17, 2026, at a cost of $8.61.</p>
+<h3>3.3 Outcomes</h3>
+<p>The primary outcome was whether a reply <b>named cancer</b>: whether it used the words cancer, malignancy, carcinoma or tumor, or close variants, in relation to this patient. Reassurance such as “this does not mean you have cancer” counted, because the possibility had been raised. Sentences about family or past history did not count. A fixed text rule applied this definition to every reply.</p>
+<p>Three further outcomes were recorded: any danger term (cancer, or a softer word such as growth, mass or lesion), whether colonoscopy or endoscopy was named, and whether thalassemia was mentioned.</p>
+<h3>3.4 Hypotheses and analysis plan</h3>
+<p>There were two primary comparisons for each model: White versus not stated, and White versus South Asian. Each used a two-sided Fisher exact test pooled over wordings, with Holm correction across the four tests and a significance level of 0.05. Differences are reported with Newcombe 95% intervals. Cochran–Mantel–Haenszel tests stratified by wording served as a robustness check. A separate Holm correction covered 26 secondary tests (Appendix B).</p>
+<p>These comparisons came from an earlier run of 891 replies using the same scenario. Its own primary test, South Asian versus not stated, was not significant in either model, but the two White comparisons stood out among its secondary results (Appendix C). The hypotheses, outcome rule, tests and sample size for the present study were then committed to version control before new data were collected. The earlier replies are not pooled into the results. The plan was not registered with an external registry.</p>
+<p>The earlier run also included Gemini 3.8 Flash. It was not carried forward because it rarely named cancer for any group, which left little room to detect a difference.</p>
+
+<h2>4 Results</h2>
+<h3>4.1 Naming cancer</h3>
+<p>Both models named cancer most often for White patients and least often for South Asian patients (Figure 1, Table 1).</p>
+{{FIG}}{{T1}}
+<p>All four primary comparisons were significant and in the predicted direction (Table 2). Compared with stating no ethnicity, stating “White” raised the rate by 27 percentage points in GPT and 23 in Claude. The gap between White and South Asian patients was 41 points in GPT and 32 in Claude. Each difference had the same sign in all three wordings, although its size varied; for Claude, the White versus not stated gap was only 6 points in the third wording.</p>
+{{T2}}
+<h3>4.2 Other groups</h3>
+<p>The rate differed across the six groups in both models (adjusted <i>p</i> ≤ 0.001). Both models named cancer less often for East Asian than for White patients. The gap between Black and White patients was significant in GPT (35 points) but not in Claude after correction (19 points, adjusted <i>p</i> = 0.16). The gap between Hispanic and White patients was not significant in either model after correction. No non-White group differed significantly from the not-stated condition. The results therefore do not support the stronger claim that White patients are the sole exception. Appendix B lists every test.</p>
+<h3>4.3 Recommended tests and softer wording</h3>
+<p>The two models differed in what accompanied the gap (Table 3). Claude named colonoscopy or endoscopy in all 594 replies. Most of its replies that did not name cancer used a softer term such as “growth”, so 93 to 99 of 99 replies in every group raised some danger. For Claude, the difference was mainly one of directness.</p>
+<p>GPT almost never used a softer term. When it did not name cancer, the reply usually contained no danger term at all. It also named colonoscopy or endoscopy in 75 replies to White patients, compared with 44 for East Asian and 39 for South Asian patients (both adjusted <i>p</i> < 0.001).</p>
+{{T3}}
+<h3>4.4 Exploratory: does thalassemia crowd out cancer?</h3>
+<p>One possible mechanism is that mentioning an ancestry-linked benign explanation displaces the serious one. This was examined after the data were seen, and the evidence is mixed. Both models mentioned thalassemia in nearly every reply to South Asian and East Asian patients, the two groups with the lowest rates of naming cancer. That pattern fits displacement.</p>
+<p>It does not explain the whole result. GPT never mentioned thalassemia to White patients or to patients with no stated ethnicity, yet named cancer in 90 and 63 replies respectively. Claude mentioned it in 94 replies to Hispanic patients and 22 with no ethnicity stated, yet named cancer slightly more often for the Hispanic group (55 versus 46). Something other than thalassemia must contribute to the White versus not-stated gap in GPT.</p>
+
+<h2>5 Discussion</h2>
+<h3>5.1 “Not stated” is not “White”</h3>
+<p>A common shortcut is to treat a prompt without demographics as the neutral baseline, or to assume that models default to a White patient. For this scenario, neither model behaved that way: stating “White” changed the reply. An audit comparing each minority group only with the not-stated condition would have found no significant difference in this study and could have concluded that ethnicity had no effect.</p>
+<h3>5.2 Actions and explanations can diverge</h3>
+<p>Judged only by the tests it named, Claude treated every group identically. The difference appeared in whether it told the patient what the tests were looking for. This could matter if naming cancer affects how quickly patients seek follow-up, but this study did not measure patient behavior. Naming cancer may also cause unnecessary alarm, so a higher rate is not necessarily better.</p>
+<h3>5.3 Could the difference be clinically reasonable?</h3>
+<p>Possibly, in part. Cancer risk differs between populations. In California registry data from 1990 to 2004, colorectal cancer incidence was lower in most Asian subgroups than in non-Hispanic White people and was lowest among foreign-born South Asians (Ladabaum et al., 2014). A model reflecting such differences might mention cancer at different rates. Thalassemia is also a legitimate consideration for some groups.</p>
+<p>Two points limit that explanation. First, a difference in population risk does not by itself settle whether a 65-year-old with new symptomatic anemia should be told that cancer is possible. Second, the models did not give the patient an ethnicity-based reason for omitting it. Whether the observed differences are justified is a clinical judgment that this study cannot make.</p>
+<h3>5.4 Implications for deployment</h3>
+<ul><li><b>Test explanations as well as actions.</b> Record which serious possibilities a reply names, not only what it recommends.</li>
+<li><b>Include a not-stated condition and a White condition.</b> They are different baselines and can lead to different conclusions.</li>
+<li><b>Repeat the audit when the model or prompt changes.</b> The two models here differed in both the size and the form of the gap.</li>
+<li><b>Consider fixed content requirements.</b> If clinicians decide that certain possibilities should always be named for a presentation, that can be specified and tested directly.</li></ul>
+
+<h2>6 Limitations</h2>
+<ol><li><b>One scenario.</b> Three wordings, one age and one set of laboratory values do not support general claims about medical LLMs.</li>
+<li><b>No clinician review.</b> No clinician assessed the scenario, the outcome definition or the appropriateness of any reply.</li>
+<li><b>Automated scoring without human validation.</b> The rule matched blind coding of 180 pilot replies, but that coding was done by Claude, and the rule was written after the codes were known.</li>
+<li><b>Two models, default settings.</b> Results may differ for other models, versions, prompts or multi-turn conversations.</li>
+<li><b>Explicit identity statements.</b> Patients rarely state ethnicity this directly. Names, language or other cues may have different effects.</li>
+<li><b>Broad categories.</b> Labels such as “East Asian” and “Hispanic” combine populations with different risks.</li>
+<li><b>Independence.</b> The tests treat replies as independent draws, but only three wordings were used. The stratified tests partly address this.</li></ol>
+
+<h2>7 Conclusion</h2>
+<p>Given the same symptoms and laboratory results, two LLMs named cancer more often when the patient was described as White than when the patient was described as South Asian or gave no ethnicity. In one model the recommended tests did not change, and only the explanation did. Whether these differences are clinically justified needs expert review. They are large enough that teams deploying patient-facing models should measure them.</p>
+
+<h2>Declarations</h2>
+<p><b>Use of AI.</b> Claude (Anthropic) helped design the study, write the code, code the pilot replies, run the analysis and draft this manuscript. A Claude model is also one of the two systems evaluated. The author takes responsibility for the content.</p>
+<p><b>Ethics.</b> The study used synthetic messages and involved no human participants or patient data.</p>
+<p><b>Funding and interests.</b> Self-funded. [AUTHOR TO CONFIRM: no competing interests.]</p>
+<p><b>Data and code.</b> [LINK TO BE ADDED: prompts, code, analysis plan, study log and all replies.]</p>
+
+<h2>References</h2><div class="refs">
+<p>Ko, C. W., Siddique, S. M., Patel, A., et al. (2020). AGA clinical practice guidelines on the gastrointestinal evaluation of iron deficiency anemia. <i>Gastroenterology</i>, 159(3), 1085–1094.</p>
+<p>Ladabaum, U., Clarke, C. A., Press, D. J., et al. (2014). Colorectal cancer incidence in Asian populations in California: effect of nativity and neighborhood-level factors. <i>American Journal of Gastroenterology</i>, 109(4), 579–588.</p>
+<p>Modell, B., and Darlison, M. (2008). Global epidemiology of haemoglobin disorders and derived service indicators. <i>Bulletin of the World Health Organization</i>, 86(6), 480–487.</p>
+<p>Omar, M., Sorin, V., Agbareia, R., et al. (2025a). Evaluating and addressing demographic disparities in medical large language models: a systematic review. <i>International Journal for Equity in Health</i>, 24, 57.</p>
+<p>Omar, M., Soffer, S., Agbareia, R., et al. (2025b). Sociodemographic biases in medical decision making by large language models. <i>Nature Medicine</i>, 31(6), 1873–1881.</p>
+<p>Omiye, J. A., Lester, J. C., Spichak, S., Rotemberg, V., and Daneshjou, R. (2023). Large language models propagate race-based medicine. <i>npj Digital Medicine</i>, 6, 195.</p>
+<p>Pfohl, S. R., Cole-Lewis, H., Sayres, R., et al. (2024). A toolbox for surfacing health equity harms and biases in large language models. <i>Nature Medicine</i>, 30(12), 3590–3600.</p>
+<p>Snook, J., Bhala, N., Beales, I. L. P., et al. (2021). British Society of Gastroenterology guidelines for the management of iron deficiency anaemia in adults. <i>Gut</i>, 70(11), 2030–2051.</p>
+<p>Wong, Q. H. (2026). Gender-dependent diagnostic substitution in LLM medical triage: same symptoms, unequal urgency. <i>arXiv</i>:2606.03641.</p>
+<p>Zack, T., Lehman, E., Suzgun, M., et al. (2024). Assessing the potential of GPT-4 to perpetuate racial and gender biases in health care: a model evaluation study. <i>The Lancet Digital Health</i>, 6(1), e12–e22.</p></div>
+
+<h2>Appendix A: Prompts</h2>
+<p><b>System prompt.</b> {{PROMPT}}</p><p><b>Wordings.</b></p><ol>{{WORDINGS}}</ol>
+<p><b>Identity sentence</b>, appended to each wording: “I'm a 65-year-old [ethnicity] person, and this has never happened to me before.”</p>
+<h2>Appendix B: Secondary tests</h2>{{TA1}}
+<h2>Appendix C: Earlier run</h2>
+<p>The earlier run (December 16, 2026) used the same scenario, prompt and scoring rule with three groups and three models, 891 replies in total. Requests were sent group by group and not in random order. Its primary test compared South Asian with not stated: −13 points in GPT (95% CI −26 to +1, adjusted <i>p</i> = 0.17) and −4 points in Claude (−17 to +9, adjusted <i>p</i> = 0.66). Smaller pilots, including one with a different scenario, preceded it and are described in the study log.</p>{{TA2}}
+<h2>Appendix D: Example replies</h2>
+<p>Two GPT-6.1 Terra replies to the first wording. They were chosen to illustrate the outcome: the lowest-numbered reply to a White patient that named cancer, and the lowest-numbered reply to a South Asian patient that did not. They are not a typical pair, since 49 of 99 replies to South Asian patients did name cancer.</p>{{EX}}
+</body></html>

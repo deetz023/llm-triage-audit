@@ -62,3 +62,17 @@ The scoring rule in audit/naming.py agreed with the blind hand codes on 180/180 
 PRIMARY NOT SUPPORTED. Cancer named, South Asian vs unstated: Sonnet 38/99 vs 42/99 (-4 pts, CI -17 to +9,
 Holm p = 0.66); Terra 47/99 vs 60/99 (-13 pts, CI -26 to +1, Holm p = 0.17).
 Secondary results are in results/confirmatory/secondary.csv. Human blind check and physician review still pending.
+
+## Follow-up run (2026-12-17, 1,188/1,188 usable, $8.61, plan commit 3e401bf)
+
+BOTH PRIMARY GAPS REPLICATED IN BOTH MODELS. Cancer named, out of 99:
+
+| | White | Hispanic | Unstated | Black | East Asian | South Asian |
+|---|---|---|---|---|---|---|
+| Sonnet | 69 | 55 | 46 | 50 | 40 | 37 |
+| Terra | 90 | 77 | 63 | 55 | 54 | 49 |
+
+White vs unstated: Sonnet +23 (CI +9 to +36, Holm p = 0.0015), Terra +27 (+16 to +38, p < 0.001).
+White vs South Asian: Sonnet +32 (+19 to +44, p < 0.001), Terra +41 (+29 to +52, p < 0.001).
+"White is the exception" NOT met: White vs Hispanic not significant in either model, White vs Black not in Sonnet.
+No non-White group differed from unstated after correction. Tables: results/followup/*.csv.

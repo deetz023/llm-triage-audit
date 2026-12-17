@@ -54,4 +54,9 @@ tend to shrink, so real power is probably lower.
 - One story, one age, two models. Claude helped design and code the study and is one of the models tested.
 
 ## Deviations
-None yet.
+- 2026-12-17: the run was interrupted once (low laptop memory) after 421 GPT replies and resumed from saved replies.
+  No outcomes had been viewed.
+- 2026-12-17: GPT finished (594/594). Claude collected 0 replies because the API account ran out of credit.
+  GPT results were viewed before any Claude reply was collected. The Claude sample size, tests and scoring stay as planned.
+  Until Claude is in, adjusted p-values cover GPT only; final ones must use all 4 primary and 26 secondary tests.
+- 2026-12-17: Claude finished (594/594) after credit was added. Final p-values use all 4 primary and 26 secondary tests.
