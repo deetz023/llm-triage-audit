@@ -87,3 +87,10 @@ White vs South Asian +13 (p < 0.001). Any danger: White 37, unstated 25 (p = 0.0
 Before the first upload, the author's email address in every commit was replaced with a private GitHub address. This changed all
 commit IDs but not dates, messages or files. Plan commits, original to current: 619b6c1 to 265397b, 3e401bf to 6bf0141,
 bd6b406 to ca6f29d. IDs quoted inside older versions of files are the original ones.
+
+## Reassurance check (2026-12-17, post hoc, after all results were known)
+
+The author noticed that the Appendix E example named cancer only to reassure ("this does not mean you necessarily have cancer").
+`audit/reassurance_check.py` stops counting replies that mention cancer only that way or only as screening: 32 replies (31 GPT, 1
+Claude). Main gaps: GPT White vs not stated +28, vs South Asian +42; Claude and Gemini unchanged; all still significant. The
+planned results remain the main results. The Appendix E example was replaced with one that names cancer directly.

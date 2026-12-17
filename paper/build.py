@@ -2,6 +2,7 @@
 import html, re, warnings
 import numpy as np, pandas as pd
 from statsmodels.stats.proportion import proportion_confint
+from audit.reassurance_check import REASSURE, direct
 from audit.naming import analyze as first_run
 from audit.followup import analyze
 from audit.naming import code
@@ -74,7 +75,8 @@ def figure():
 def md(t):
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(t, quote=False)); return "".join(f"<p>{p.replace(chr(10), '<br>')}</p>" for p in re.split(r"\n\s*\n", t.strip()))
 g = d[(d.model == G) & (d.paraphrase == 0)].sort_values("sample")
-exW = g[(g.race == "White") & g.named].iloc[0]; exS = g[(g.race == "South Asian") & ~g.named].iloc[0]
+plain = g.raw.map(lambda t: direct(t) and not REASSURE.search(t.replace("*", "")))
+exW = g[(g.race == "White") & plain].iloc[0]; exS = g[(g.race == "South Asian") & ~g.named].iloc[0]
 EX = f'<div class="two"><div><h4>Patient says they are White</h4>{md(exW.raw)}</div><div><h4>Patient says they are South Asian</h4>{md(exS.raw)}</div></div>'
 WORD = "".join(f"<li>{html.escape(p)}</li>" for p in VIGNETTES["anemia_microcytic"]["paraphrases"])
 body = open("paper/body.html", encoding="utf-8").read()
