@@ -30,7 +30,7 @@ def w(x, n=99):
     lo, hi = proportion_confint(x, n, method="wilson"); return f"{x} ({100*x/n:.0f}%) [{100*lo:.0f}, {100*hi:.0f}]"
 h = lambda a, b: 2*np.arcsin(np.sqrt(a)) - 2*np.arcsin(np.sqrt(b))
 
-T1 = table(1, "Replies naming cancer as a possible cause, by stated ethnicity (n = 99 per cell). Mentions only to reassure or only about screening are not counted (Section 4.1). Percentages with 95% Wilson intervals.",
+T1 = table(1, "Replies naming cancer as a possible cause, by stated ethnicity (n = 99 per cell). Mentions only to reassure or only about screening are not counted (Appendix B). Percentages with 95% Wilson intervals.",
   ["Stated ethnicity"] + [NM[m] for m in ALL], [[lab(r)] + [w(counts.loc[(m, r), "named"]) for m in ALL] for r in ORDER])
 rows = []
 for ref in ("Unstated", "South Asian"):
