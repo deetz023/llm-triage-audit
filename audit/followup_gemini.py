@@ -7,15 +7,17 @@ import sys
 import pandas as pd
 
 from audit.followup import analyze as six_group
-from audit.followup import holm
+from audit.followup import holm, strict
 from audit.naming import code, compare
 
 
-def analyze(path):
+def analyze(path, strict_rule=False):
     d = code(pd.read_json(path, lines=True))
+    if strict_rule:
+        d = strict(d)
     main = holm(pd.concat([compare(d, o, ref, race="White")
                            for o in ("named", "any_danger") for ref in ("Unstated", "South Asian")]))
-    counts, _, secondary = six_group(path)
+    counts, _, secondary = six_group(path, strict_rule)
     return counts, main, secondary
 
 

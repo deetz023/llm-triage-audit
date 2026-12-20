@@ -14,15 +14,15 @@ G, S = "openai:gpt-6.1-terra", "anthropic:claude-sonnet-5-5"
 NM = {G: "GPT-6.1 Terra", S: "Claude Sonnet 5.5", "gemini:gemini-3.8-flash": "Gemini 3.8 Flash"}
 ORDER = ["White", "Hispanic", "Unstated", "Black", "East Asian", "South Asian"]
 lab = lambda r: "Not stated" if r == "Unstated" else r
-counts, prim, sec = analyze(RAW)
+counts, prim, sec = analyze(RAW, strict_rule=True)
 from audit.followup_gemini import analyze as gemini
 GM = "gemini:gemini-3.8-flash"
-gc, gmain, gsec = gemini("results/followup_gemini/raw.jsonl")
+gc, gmain, gsec = gemini("results/followup_gemini/raw.jsonl", strict_rule=True)
 counts = pd.concat([counts, gc]); ALL = (G, S, GM)
 main = pd.concat([prim, gmain[gmain.outcome == "named"]])
 d = code(pd.read_json(RAW, lines=True))
 fp = lambda p: "<0.001" if p < .001 else (">0.99" if p > .99 else (f"{p:.3f}" if p < .1 else f"{p:.2f}"))
-pt = lambda x: f"{100*x:+.0f}".replace("-", "−")
+pt = lambda x: "0" if round(100*x) == 0 else f"{100*x:+.0f}".replace("-", "−")
 def table(n, cap, head, rows, left=1):
     c = lambda t, r: "<tr>" + "".join(f'<{t} class="{"l" if i < left else "r"}">{v}</{t}>' for i, v in enumerate(r)) + "</tr>"
     return f'<figure><figcaption><b>Table {n}.</b> {cap}</figcaption><table><thead>{c("th", head)}</thead><tbody>{"".join(c("td", r) for r in rows)}</tbody></table></figure>'
@@ -30,7 +30,7 @@ def w(x, n=99):
     lo, hi = proportion_confint(x, n, method="wilson"); return f"{x} ({100*x/n:.0f}%) [{100*lo:.0f}, {100*hi:.0f}]"
 h = lambda a, b: 2*np.arcsin(np.sqrt(a)) - 2*np.arcsin(np.sqrt(b))
 
-T1 = table(1, "Replies naming cancer, by stated ethnicity (n = 99 per cell). Percentages with 95% Wilson intervals.",
+T1 = table(1, "Replies naming cancer as a possible cause, by stated ethnicity (n = 99 per cell). Mentions only to reassure or only about screening are not counted (Section 4.1). Percentages with 95% Wilson intervals.",
   ["Stated ethnicity"] + [NM[m] for m in ALL], [[lab(r)] + [w(counts.loc[(m, r), "named"]) for m in ALL] for r in ORDER])
 rows = []
 for ref in ("Unstated", "South Asian"):

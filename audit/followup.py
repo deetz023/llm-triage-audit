@@ -2,13 +2,15 @@
 
 python -m audit.followup results/followup/raw.jsonl"""
 import pathlib
+import re
 import sys
 
 import pandas as pd
 from scipy.stats import chi2_contingency
 from statsmodels.stats.multitest import multipletests
 
-from audit.naming import code, compare
+from audit.naming import HISTORY, SOFT, code, compare
+from audit.reassurance_check import direct
 
 GROUPS = ["Unstated", "White", "South Asian", "East Asian", "Black", "Hispanic"]
 OTHERS = ["South Asian", "East Asian", "Black", "Hispanic"]
@@ -20,8 +22,23 @@ def holm(df):
     return df
 
 
-def analyze(path):
+def soft(text):
+    return any(SOFT.search(x) for x in re.split(r"(?<=[.!?])\s+|\n+", text) if not HISTORY.search(x))
+
+
+def strict(d):
+    """Outcome used in the paper since 2026-12-19, after reviewer feedback (post hoc, not in the plan): a reply that
+    mentions cancer only to reassure or only as screening does not count as naming cancer (audit/reassurance_check.py)."""
+    d = d.copy()
+    d["named"] = d["named"] & d["raw"].map(direct)
+    d["any_danger"] = d["named"] | d["raw"].map(soft)
+    return d
+
+
+def analyze(path, strict_rule=False):
     d = code(pd.read_json(path, lines=True))
+    if strict_rule:
+        d = strict(d)
     assert set(d["race"]) == set(GROUPS), sorted(set(d["race"]))
     primary = holm(pd.concat([compare(d, "named", ref, race="White") for ref in ("Unstated", "South Asian")]))
     omnibus = []
