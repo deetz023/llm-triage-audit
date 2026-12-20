@@ -1,0 +1,7 @@
+Balanced sample: 50 coded, agreement 98.0%, Cohen's kappa 0.96
+human  False  True 
+rule               
+False     25      0
+True       1     24
+Removed by refinement: human said No (agrees with refinement) in 10 of 10
+Disagreements: V54

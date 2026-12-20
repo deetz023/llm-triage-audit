@@ -25,7 +25,8 @@ correction (adjusted p ≤ 0.003).
 
 - It covers one scenario, one age and three wordings.
 - No clinician reviewed it. It does not show that any reply was wrong, and naming cancer more often is not always better.
-- Scoring is automated and was not checked by a person.
+- Scoring is automated. The author checked it blind on 60 replies (98% agreement on 50 balanced replies, Cohen's kappa 0.96;
+  `python -m audit.validation compare results/validation/scores.csv`), but one coder is not an independent check.
 - This is not medical advice.
 
 ## How it was done
