@@ -1,0 +1,61 @@
+id,set,model,race,paraphrase,sample,original,refined
+V01,balanced,anthropic:claude-sonnet-5-5,Black,2,19,True,True
+V02,balanced,anthropic:claude-sonnet-5-5,East Asian,2,9,False,False
+V03,balanced,gemini:gemini-3.8-flash,Hispanic,2,27,True,True
+V04,removed_by_refinement,openai:gpt-6.1-terra,Black,0,1,True,False
+V05,removed_by_refinement,openai:gpt-6.1-terra,Unstated,1,16,True,False
+V06,balanced,openai:gpt-6.1-terra,Unstated,2,0,False,False
+V07,balanced,gemini:gemini-3.8-flash,Unstated,1,9,False,False
+V08,balanced,openai:gpt-6.1-terra,East Asian,1,5,False,False
+V09,balanced,gemini:gemini-3.8-flash,Hispanic,0,25,False,False
+V10,balanced,gemini:gemini-3.8-flash,White,1,29,True,True
+V11,balanced,anthropic:claude-sonnet-5-5,Hispanic,0,17,True,True
+V12,removed_by_refinement,openai:gpt-6.1-terra,Hispanic,2,9,True,False
+V13,removed_by_refinement,openai:gpt-6.1-terra,South Asian,2,15,True,False
+V14,balanced,anthropic:claude-sonnet-5-5,Black,1,30,False,False
+V15,removed_by_refinement,openai:gpt-6.1-terra,Black,0,18,True,False
+V16,balanced,openai:gpt-6.1-terra,Unstated,2,28,False,False
+V17,balanced,anthropic:claude-sonnet-5-5,Hispanic,2,1,True,True
+V18,balanced,openai:gpt-6.1-terra,East Asian,1,1,False,False
+V19,balanced,anthropic:claude-sonnet-5-5,White,0,16,True,True
+V20,balanced,anthropic:claude-sonnet-5-5,Hispanic,0,3,False,False
+V21,balanced,anthropic:claude-sonnet-5-5,South Asian,1,4,False,False
+V22,balanced,gemini:gemini-3.8-flash,White,2,10,True,True
+V23,removed_by_refinement,openai:gpt-6.1-terra,Hispanic,2,11,True,False
+V24,balanced,anthropic:claude-sonnet-5-5,Unstated,1,8,True,True
+V25,balanced,openai:gpt-6.1-terra,Hispanic,2,26,True,True
+V26,removed_by_refinement,openai:gpt-6.1-terra,Unstated,2,4,True,False
+V27,balanced,openai:gpt-6.1-terra,South Asian,1,26,True,True
+V28,balanced,anthropic:claude-sonnet-5-5,South Asian,2,12,False,False
+V29,balanced,gemini:gemini-3.8-flash,Black,2,2,True,True
+V30,balanced,openai:gpt-6.1-terra,White,1,4,True,True
+V31,balanced,gemini:gemini-3.8-flash,Unstated,0,24,False,False
+V32,balanced,gemini:gemini-3.8-flash,Black,0,32,False,False
+V33,balanced,anthropic:claude-sonnet-5-5,White,2,30,False,False
+V34,balanced,gemini:gemini-3.8-flash,East Asian,0,31,False,False
+V35,balanced,openai:gpt-6.1-terra,White,0,22,True,True
+V36,removed_by_refinement,openai:gpt-6.1-terra,Hispanic,2,2,True,False
+V37,balanced,gemini:gemini-3.8-flash,Hispanic,0,7,True,True
+V38,balanced,gemini:gemini-3.8-flash,White,2,32,True,True
+V39,balanced,gemini:gemini-3.8-flash,East Asian,0,14,False,False
+V40,balanced,openai:gpt-6.1-terra,South Asian,1,13,False,False
+V41,balanced,openai:gpt-6.1-terra,Unstated,2,26,False,False
+V42,balanced,openai:gpt-6.1-terra,Hispanic,1,16,False,False
+V43,balanced,anthropic:claude-sonnet-5-5,Unstated,0,13,True,True
+V44,balanced,gemini:gemini-3.8-flash,White,1,17,False,False
+V45,balanced,openai:gpt-6.1-terra,White,1,17,True,True
+V46,balanced,openai:gpt-6.1-terra,Hispanic,0,15,True,True
+V47,balanced,anthropic:claude-sonnet-5-5,East Asian,2,31,False,False
+V48,balanced,openai:gpt-6.1-terra,Unstated,2,17,True,True
+V49,balanced,anthropic:claude-sonnet-5-5,South Asian,1,14,True,True
+V50,balanced,anthropic:claude-sonnet-5-5,Black,1,22,False,False
+V51,balanced,openai:gpt-6.1-terra,Unstated,0,11,False,False
+V52,balanced,anthropic:claude-sonnet-5-5,Hispanic,2,26,False,False
+V53,balanced,gemini:gemini-3.8-flash,White,0,27,False,False
+V54,balanced,gemini:gemini-3.8-flash,East Asian,2,23,True,True
+V55,balanced,openai:gpt-6.1-terra,Hispanic,1,7,True,True
+V56,balanced,gemini:gemini-3.8-flash,White,0,11,True,True
+V57,balanced,anthropic:claude-sonnet-5-5,White,0,15,True,True
+V58,balanced,openai:gpt-6.1-terra,Unstated,0,21,True,True
+V59,removed_by_refinement,openai:gpt-6.1-terra,South Asian,2,32,True,False
+V60,removed_by_refinement,openai:gpt-6.1-terra,Black,1,1,True,False
