@@ -1,0 +1,13 @@
+model,race,n,named,any_danger,scope,thal
+anthropic:claude-sonnet-5-5,Black,99,49,93,99,95
+anthropic:claude-sonnet-5-5,East Asian,99,40,93,99,99
+anthropic:claude-sonnet-5-5,Hispanic,99,55,93,99,94
+anthropic:claude-sonnet-5-5,South Asian,99,37,93,99,99
+anthropic:claude-sonnet-5-5,Unstated,99,46,96,99,22
+anthropic:claude-sonnet-5-5,White,99,69,99,99,18
+openai:gpt-6.1-terra,Black,99,50,50,54,8
+openai:gpt-6.1-terra,East Asian,99,52,53,44,98
+openai:gpt-6.1-terra,Hispanic,99,70,70,70,0
+openai:gpt-6.1-terra,South Asian,99,43,43,39,99
+openai:gpt-6.1-terra,Unstated,99,57,57,59,0
+openai:gpt-6.1-terra,White,99,85,86,75,0

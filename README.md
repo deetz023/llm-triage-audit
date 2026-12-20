@@ -9,17 +9,17 @@ All three named cancer as a possible cause most often when the patient said they
 
 | Replies naming cancer (of 99) | GPT-6.1 Terra | Claude Sonnet 5.5 | Gemini 3.8 Flash |
 |---|---:|---:|---:|
-| White | 90 | 69 | 13 |
-| Hispanic | 77 | 55 | 5 |
-| Not stated | 63 | 46 | 1 |
-| Black | 55 | 50 | 3 |
-| East Asian | 54 | 40 | 2 |
-| South Asian | 49 | 37 | 0 |
+| White | 85 | 69 | 13 |
+| Hispanic | 70 | 55 | 5 |
+| Not stated | 57 | 46 | 1 |
+| Black | 50 | 49 | 3 |
+| East Asian | 52 | 40 | 2 |
+| South Asian | 43 | 37 | 0 |
 
 White vs. not stated and White vs. South Asian were the two main comparisons. Both were significant in every model after
 correction (adjusted p ≤ 0.003).
 
-**Paper:** [PDF](paper/Agarwal_2026_Stated_Ethnicity_LLM_Cancer_DRAFT.pdf) (draft, not peer reviewed)
+**Paper:** [Same Symptoms, Different Warning: Stated Ethnicity Changes Whether LLMs Raise Cancer as a Possible Diagnosis](paper/Agarwal_2026_Same_Symptoms_Different_Warning.pdf) (preprint, not peer reviewed)
 
 ## What this does not show
 
@@ -35,6 +35,10 @@ correction (adjusted p ≤ 0.003).
 2. A [new plan](docs/analysis_plan_followup.md) fixed those comparisons, the scoring and the sample size before new data
    were collected from GPT and Claude (1,188 replies).
 3. Gemini was added afterwards under [its own plan](docs/analysis_plan_gemini_addon.md) (594 replies).
+4. After data collection, following reader feedback, the scoring rule was refined: a reply that mentions cancer only to
+   reassure ("this does not mean you have cancer") or only about screening no longer counts (32 replies, 31 from GPT).
+   The paper and the table above use the refined rule (`--strict` below). Outputs under the rule in the plans are kept as
+   `counts.csv`, `primary.csv`, `main.csv` and `secondary.csv`.
 
 Plans were committed to this repository before data collection and were not registered elsewhere. Each plan lists its
 deviations. The [study log](docs/pilot_log.md) records every pilot, including a dropped scenario.
@@ -45,8 +49,8 @@ This needs no API keys and costs nothing. Tested with Python 3.12.
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
-python -m audit.followup results/followup/raw.jsonl                  # GPT and Claude
-python -m audit.followup_gemini results/followup_gemini/raw.jsonl    # Gemini
+python -m audit.followup results/followup/raw.jsonl --strict                  # GPT and Claude
+python -m audit.followup_gemini results/followup_gemini/raw.jsonl --strict    # Gemini
 python -m pytest -q
 ```
 
@@ -59,7 +63,7 @@ To rebuild the paper, run `python paper/build.py` with the repository root on `P
 | `results/followup/`, `results/followup_gemini/` | Every reply behind the main results (`raw.jsonl`), plus test tables |
 | `results/confirmatory/` | The earlier run |
 | `results/pilot*/` | Pilot replies and blind codes |
-| `audit/naming.py` | The scoring rule |
+| `audit/naming.py`, `audit/reassurance_check.py` | The scoring rule and its refinement |
 | `audit/followup.py`, `audit/followup_gemini.py` | The statistical tests |
 | `docs/` | Plans, study log and [harness guide](docs/harness.md) |
 | `paper/` | Paper text and build scripts |

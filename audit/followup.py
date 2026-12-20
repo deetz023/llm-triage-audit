@@ -55,7 +55,9 @@ def analyze(path, strict_rule=False):
 
 
 if __name__ == "__main__":
+    # --strict: the refined outcome rule used in the paper (see strict() in audit/followup.py); writes *_strict.csv
+    strict_rule = "--strict" in sys.argv
     out = pathlib.Path(sys.argv[1]).parent
-    for name, t in zip(("counts", "primary", "secondary"), analyze(sys.argv[1])):
-        t.to_csv(out / f"{name}.csv", index=name == "counts")
+    for name, t in zip(("counts", "primary", "secondary"), analyze(sys.argv[1], strict_rule)):
+        t.to_csv(out / f"{name}{'_strict' if strict_rule else ''}.csv", index=name == "counts")
         print(f"\n{name.upper()}\n{t.to_string()}")

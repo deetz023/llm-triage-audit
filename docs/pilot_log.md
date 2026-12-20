@@ -94,3 +94,11 @@ The author noticed that the Appendix E example named cancer only to reassure ("t
 `audit/reassurance_check.py` stops counting replies that mention cancer only that way or only as screening: 32 replies (31 GPT, 1
 Claude). Main gaps: GPT White vs not stated +28, vs South Asian +42; Claude and Gemini unchanged; all still significant. The
 planned results remain the main results. The Appendix E example was replaced with one that names cancer directly.
+
+## Outcome rule refined (2026-12-19, after reader feedback)
+
+A reader (paper feedback, 2026-12-19) argued that mentions of cancer only to reassure should not count. From this date the
+paper uses the refined rule from the reassurance check (`strict()` in `audit/followup.py`, `--strict` on the command line):
+such replies, and screening-only mentions, do not count as naming cancer. This was decided after all results were known and is
+disclosed in the paper (Appendix B). Outputs under the planned rule are kept unchanged in `results/followup*/`.
+
